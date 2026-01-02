@@ -29,10 +29,50 @@ flowchart TD
 
 ```
 .
-├── backend/          # FastAPI сервер
-├── frontend/         # React интерфейс
-├── generation/       # Логика генерации
-├── result/           # Примеры баннеров
-├── requirements.txt
-└── README.md
+├── backend/
+│   ├── app/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   │   ├── comfy/
+│   │   │   ├── default/
+│   │   │   ├── layout/
+│   │   │   └── llm/
+│   │   ├── db.py
+│   │   └── main.py
+│   ├── .dockerignore
+│   ├── .python-version
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   ├── README.md
+│   └── uv.lock
+│
+├── configs/
+│   ├── workflows/
+│   │   └── comfy/
+│   └── nginx.conf
+│
+├── data/
+│   ├── models/
+│   └── output/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   ├── .dockerignore
+│   ├── Dockerfile
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── result/
+│
+├── .env.example
+├── .gitattributes
+├── .gitignore
+├── docker-compose.yml
+├── LICENSE
+├── README.md
+└── requirements.txt
 ```

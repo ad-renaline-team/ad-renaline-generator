@@ -1,0 +1,7 @@
+[project]
+name = "ad-renaline-backend"
+version = "0.1.0"
+description = "Backend for [AD]:RENALINE Generator"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
