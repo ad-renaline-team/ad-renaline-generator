@@ -99,3 +99,6 @@ data/output/*
 !.env.example
 *.log
 docker-compose.override.yml
+
+# local diffusers output
+output/
