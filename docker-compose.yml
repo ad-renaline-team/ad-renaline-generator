@@ -3,63 +3,83 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: app-backend
-    ports:
-      - "8502:8502"
+      args:
+        REQUIREMENTS: requirements.api.txt
     volumes:
       - ./backend:/backend
+      - media-data:/data
     environment:
-      PYTHONUNBUFFERED: "1"
       PYTHONPATH: /backend
+      CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
+      CELERY_RESULT_BACKEND: rpc://
     depends_on:
       rabbitmq:
         condition: service_healthy
     command: uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
-
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    hostname: rabbitmq
-    container_name: rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: "user"
-      RABBITMQ_DEFAULT_PASS: "user"
-    volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
-    
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 10s
+      - "8502:8502"
 
-  celery_worker:
-    build: ./backend
+  generator_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        REQUIREMENTS: requirements.ml.txt
     volumes:
       - ./backend:/backend
+      - media-data:/data
+      - hf-cache:/root/.cache/huggingface
     environment:
       PYTHONPATH: /backend
+      CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
+      #CELERY_RESULT_BACKEND: rpc://
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       rabbitmq:
         condition: service_healthy
     command: celery -A app.core.celery_app worker --pool threads --loglevel=INFO
 
   flower:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        REQUIREMENTS: requirements.ml.txt
     volumes:
       - ./backend:/backend
     environment:
       PYTHONPATH: /backend
-    ports:
-      - "5555:5555"
+      CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
+      #CELERY_RESULT_BACKEND: rpc://
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: celery -A app.core.celery_app flower
+    command: celery -A app.core.celery_app flower --port=5555 --broker=amqp://user:user@rabbitmq:5672//
+    ports:
+      - "5555:5555"
 
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: "user"
+      RABBITMQ_DEFAULT_PASS: "user"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
 
 volumes:
-  rabbitmq-data:
+  media-data:
+  hf-cache:

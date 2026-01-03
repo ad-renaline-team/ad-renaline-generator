@@ -2,7 +2,9 @@ FROM python:3.11-slim
 
 WORKDIR /backend
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+ARG REQUIREMENTS=requirements.api.txt
 
-COPY . .
+COPY ${REQUIREMENTS} /backend/requirements.txt
+RUN pip install --no-cache-dir -r /backend/requirements.txt
+
+COPY . /backend
