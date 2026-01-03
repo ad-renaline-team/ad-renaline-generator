@@ -1,0 +1,65 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: app-backend
+    ports:
+      - "8502:8502"
+    volumes:
+      - ./backend:/backend
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /backend
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    hostname: rabbitmq
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "user"
+      RABBITMQ_DEFAULT_PASS: "user"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  celery_worker:
+    build: ./backend
+    volumes:
+      - ./backend:/backend
+    environment:
+      PYTHONPATH: /backend
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: celery -A app.core.celery_app worker --pool threads --loglevel=INFO
+
+  flower:
+    build: ./backend
+    volumes:
+      - ./backend:/backend
+    environment:
+      PYTHONPATH: /backend
+    ports:
+      - "5555:5555"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: celery -A app.core.celery_app flower
+
+
+volumes:
+  rabbitmq-data:
