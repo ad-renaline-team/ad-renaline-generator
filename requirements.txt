@@ -1,3 +1,9 @@
+torch
+diffusers
+transformers
+accelerate
+safetensors
+tqdm
 fastapi
 uvicorn[standard]
 pydantic
