@@ -3,5 +3,12 @@ diffusers
 transformers
 accelerate
 safetensors
-pillow
 tqdm
+fastapi
+uvicorn[standard]
+pydantic
+celery
+rabbitmq
+pillow
+python-multipart
+flower
