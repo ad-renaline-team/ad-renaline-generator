@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
 class Settings(BaseSettings):
-    GIGACHAT_CREDENTIALS: str = Field(description="Authentic")
+    GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API")
     GIGACHAT_SCOPE: str = Field(default="GIGACHAT_API_PERS")
     GIGACHAT_MODEL: str = Field(default="GigaChat-2-Pro")
 
