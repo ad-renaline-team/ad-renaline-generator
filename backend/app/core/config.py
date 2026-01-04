@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API")
     GIGACHAT_SCOPE: str = Field(default="GIGACHAT_API_PERS")
     GIGACHAT_MODEL: str = Field(default="GigaChat-2-Pro")
+    GIGACHAT_MODELS_ORDER: list[str] = Field(default=["GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-2"])
     GIGACHAT_AUTH_URL: str = Field(default="https://ngw.devices.sberbank.ru:9443/api/v2/oauth")
     GIGACHAT_BASE_URL: str = Field(default="https://gigachat.devices.sberbank.ru/api/v1")
 
