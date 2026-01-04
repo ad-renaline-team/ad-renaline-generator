@@ -1,0 +1,18 @@
+export type CreateJobReq = {
+    prompt: string,
+    style: string,
+    lang: string
+}
+
+export type CreateJobRes = {
+    job_id: string
+}
+
+export type GeneratingStatus = "generating" | "done" | "none" | "failed"
+
+export type GetJobStatusReq = string
+export type GetJobStatusRes = {
+    status: GeneratingStatus
+    message?: string
+    image_url?: string
+}
