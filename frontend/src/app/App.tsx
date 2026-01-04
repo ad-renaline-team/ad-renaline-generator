@@ -48,7 +48,7 @@ export const App = () => {
                 </Label>
               </div>
               <div className="relative group rounded-2xl overflow-hidden border-2 border-border/50">
-                <div className="w-full flex justify-center items-center h-auto min-h-15 sm:min-h-50 md:min-h-70 lg:min-h-100  xl:min-h-120 2xl:min-h-110 ">
+                <div className="w-full flex justify-center items-center sm:min-h-50 md:min-h-70 lg:min-h-100  xl:min-h-120 2xl:min-h-110 ">
                   {isLoading ? (
                     <div className="flex items-center gap-4 text-lg lg:text-2xl">
                       <Spinner className="h-12 w-12" />
