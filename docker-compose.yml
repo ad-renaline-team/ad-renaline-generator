@@ -104,6 +104,8 @@ services:
 
 volumes:
   rabbitmq-data:
+  media-data:
+  hf-cache:
 
 networks:
   app-network:
