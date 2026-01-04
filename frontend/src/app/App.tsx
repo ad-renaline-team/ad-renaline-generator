@@ -1,184 +1,155 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import {
-  Loader2,
-  Sparkles,
-  Download,
-  Layers,
-  Languages,
-  Layout,
-  Send,
-  Wand2,
-  History,
-} from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Sparkles, ImageIcon, Download, Eye } from "lucide-react";
+import { useState } from "react";
+import { Spinner } from "@/components/ui/spinner";
+import { useJob } from "@/hooks/useJob";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
-export default function AdvancedAdGenerator() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [mode, setMode] = useState("single"); // single, series, lang
-  const [items, setItems] = useState<any[]>([]);
+export const App = () => {
+  const [prompt, setPrompt] = useState("");
+  const [isOpenDialog, setIsOpenDialog] = useState<boolean>(false);
 
-  const handleGenerate = () => {
-    setIsLoading(true);
-    // Имитация логики генерации в зависимости от режима
-    setTimeout(() => {
-      const mockData = mode === "series" ? Array(5).fill(0) : Array(3).fill(0);
-      setItems(mockData);
-      setIsLoading(false);
-    }, 1500);
+  const { imgUrl, generateImage, isLoading } = useJob();
+
+  const handleGenerate = async () => {
+    await generateImage({
+      lang: "Русский",
+      prompt: prompt,
+      style: "Модерн",
+    });
+    setIsOpenDialog(true);
+  };
+
+  const handleDownload = () => {
+    // if (!imgUrl) return;
+    // const link = document.createElement("a");
+    // link.href = imgUrl;
+    // const fileName =
+    //   imgUrl.split("/").pop() || `generated-image-${Date.now()}.jpg`;
+    // link.download = fileName;
+    // document.body.appendChild(link);
+    // link.click();
+    // document.body.removeChild(link);
   };
 
   return (
-    <div className="flex h-screen bg-slate-50/50 dark:bg-zinc-950">
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Navigation */}
-        <header className="h-16 border-b bg-white px-8 flex items-center justify-between">
-          <Tabs value={mode} onValueChange={setMode} className="w-100">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="single">Баннер</TabsTrigger>
-              <TabsTrigger value="series">Серия/Сторис</TabsTrigger>
-              <TabsTrigger value="lang">Языки</TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <Button variant="ghost" size="sm">
-            Аккаунт
-          </Button>
-        </header>
-
-        {/* Workspace */}
-        <div className="flex-1 overflow-y-auto p-8">
-          <div className="max-w-5xl mx-auto space-y-8">
-            {/* Grid Results */}
-            <div
-              className={`grid gap-6 ${
-                mode === "series"
-                  ? "grid-cols-2 lg:grid-cols-5"
-                  : "grid-cols-1 md:grid-cols-3"
-              }`}
-            >
-              {isLoading ? (
-                Array(mode === "series" ? 5 : 3)
-                  .fill(0)
-                  .map((_, i) => (
-                    <Skeleton
-                      key={i}
-                      className={`${
-                        mode === "series" ? "aspect-9/16" : "aspect-square"
-                      } rounded-2xl`}
-                    />
-                  ))
-              ) : items.length > 0 ? (
-                items.map((_, i) => (
-                  <div key={i} className="group relative">
-                    <Card className="overflow-hidden border-none shadow-lg transition-transform hover:scale-[1.02]">
-                      <div
-                        className={`${
-                          mode === "series" ? "aspect-9/16" : "aspect-square"
-                        } bg-linear-to-br from-indigo-100 to-purple-100 flex items-center justify-center relative`}
-                      >
-                        <img
-                          src={`https://picsum.photos/seed/${
-                            i + Math.random()
-                          }/400/600`}
-                          className="object-cover w-full h-full opacity-90"
-                          alt="Generated"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <Button size="icon" variant="secondary">
-                            <Download size={18} />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                    <div className="mt-2 flex justify-between items-center px-1">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Вариант {i + 1}
-                      </span>
-                      {mode === "lang" && <Badge variant="outline">Eng</Badge>}
+    <div className="min-h-screen min-w-full bg-linear-to-br from-background via-background to-secondary/20">
+      <div className="container mx-auto px-4 py-8 md:py-12 lg:py-16">
+        <Card className="py-0 my-0 shadow-2xl border-border/50 overflow-hidden">
+          <CardContent className="p-4 md:p-8  space-y-6 md:space-y-8">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-base md:text-lg font-semibold flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5" />
+                  Пример результата
+                </Label>
+              </div>
+              <div className="relative group rounded-2xl overflow-hidden border-2 border-border/50">
+                <div className="w-full flex justify-center items-center h-auto min-h-15 sm:min-h-50 md:min-h-70 lg:min-h-100  xl:min-h-120 2xl:min-h-110 ">
+                  {isLoading ? (
+                    <div className="flex items-center gap-4 text-lg lg:text-2xl">
+                      <Spinner className="h-12 w-12" />
+                      <p>Генерация изображения</p>
                     </div>
+                  ) : imgUrl ? (
+                    <img
+                      className="w-full h-auto aspect-video"
+                      src={imgUrl}
+                      alt="Пример сгенерированного изображения"
+                    />
+                  ) : (
+                    <p className="text-lg lg:text-2xl ">
+                      Здесь будет ваша картинка
+                    </p>
+                  )}
+                </div>
+
+                {imgUrl && (
+                  <div className="flex absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 gap-2">
+                    <Button
+                      onClick={() => setIsOpenDialog(true)}
+                      className="cursor-pointer"
+                      variant="secondary"
+                      size="sm"
+                    >
+                      <Eye className="w-4 h-4" />
+                      Предпросмотр
+                    </Button>
+                    <Button
+                      className="cursor-pointer"
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleDownload}
+                    >
+                      <Download className="w-4 h-4" />
+                      Скачать
+                    </Button>
                   </div>
-                ))
-              ) : (
-                <div className="col-span-full py-32 text-center border-2 border-dashed rounded-3xl bg-white/50">
-                  <Sparkles className="mx-auto h-12 w-12 text-primary/20 mb-4" />
-                  <h3 className="text-xl font-semibold">Готовы начать?</h3>
-                  <p className="text-muted-foreground">
-                    Опишите вашу идею в поле ниже
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-6 md:space-y-8">
+              <div className="grid gap-4 md:gap-6">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="description"
+                    className="text-base md:text-lg font-semibold"
+                  >
+                    Описание для генерации
+                  </Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Опишите детали изображения, стиль, цвета, настроение..."
+                    className="min-h-30 md:min-h-37.5 text-base resize-none"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Чем детальнее описание, тем лучше результат
                   </p>
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Input Area - Floating Bar */}
-        <div className="p-8 bg-linear-to-t from-white via-white to-transparent">
-          <div className="max-w-4xl mx-auto relative">
-            <Card className="shadow-2xl border-primary/20 overflow-hidden">
-              <div className="flex items-end p-2 gap-2">
-                <div className="flex-1 flex flex-col gap-2 p-2">
-                  {mode === "lang" && (
-                    <div className="flex gap-2 mb-1">
-                      <Badge
-                        variant="secondary"
-                        className="gap-1 cursor-pointer"
-                      >
-                        <Languages size={12} /> RU
-                      </Badge>
-                      <Badge variant="outline" className="gap-1 cursor-pointer">
-                        EN
-                      </Badge>
-                      <Badge variant="outline" className="gap-1 cursor-pointer">
-                        ES
-                      </Badge>
-                    </div>
-                  )}
-                  <Textarea
-                    placeholder={
-                      items.length > 0
-                        ? "Напишите правку (например: 'Сделай текст крупнее' или 'Больше неона')..."
-                        : "Опишите товар и целевую аудиторию..."
-                    }
-                    className="border-none focus-visible:ring-0 resize-none min-h-[60px] text-base"
-                    value={undefined}
-                  />
-                </div>
-                <div className="pb-2 pr-2">
-                  <Button
-                    size="lg"
-                    className="rounded-xl px-6 shadow-lg shadow-primary/20"
-                    onClick={handleGenerate}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Send size={18} className="mr-2" />
-                    )}
-                    {items.length > 0 ? "Применить" : "Создать"}
-                  </Button>
-                </div>
               </div>
-            </Card>
-            <p className="text-[10px] text-center mt-3 text-muted-foreground uppercase tracking-widest">
-              AI может ошибаться. Проверяйте текст перед публикацией.
-            </p>
-          </div>
-        </div>
-      </main>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <Button
+                  onClick={handleGenerate}
+                  disabled={isLoading || !prompt.trim()}
+                  className=" lg:px-8 lg:py-6 lg:text-lg font-semibold gap-3 transition-all hover:scale-105"
+                  size="default"
+                >
+                  {isLoading ? (
+                    <>
+                      <Spinner />
+                      Генерация...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5" />
+                      Сгенерировать изображение
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {imgUrl && (
+        <Dialog
+          open={isOpenDialog}
+          modal={false}
+          onOpenChange={setIsOpenDialog}
+        >
+          <DialogContent className="min-w-[80vw] min-h-auto">
+            <img className="w-full h-auto aspect-video" src={imgUrl} alt="" />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
-}
+};
