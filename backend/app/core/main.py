@@ -1,10 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.routes import jobs
 
 
 app = FastAPI(title="My FastAPI App")
+app.mount("/media", StaticFiles(directory="/data"), name="media")
 
 origins = [
     "*",

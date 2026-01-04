@@ -2,7 +2,6 @@ fastapi
 uvicorn[standard]
 pydantic
 celery
-rabbitmq
-pillow
 python-multipart
 flower
+redis

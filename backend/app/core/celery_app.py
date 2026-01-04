@@ -1,9 +1,14 @@
+import os
 from celery import Celery
 
-app = Celery(
-    "app.celery_app",
-    broker="pyamqp://user:user@rabbitmq:5672//",
-    backend="rpc://",
-    broker_connection_retry_on_startup=True,
-    #include=["app.tasks",],
+celery_app = Celery(
+    "app",
+    broker=os.getenv("CELERY_BROKER_URL", "pyamqp://user:user@rabbitmq:5672//"),
+    backend=os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/0"),
+    include=["app.services.default.tasks"],
+)
+
+celery_app.conf.update(
+    task_track_started=True,
+    task_ignore_result=False,
 )
