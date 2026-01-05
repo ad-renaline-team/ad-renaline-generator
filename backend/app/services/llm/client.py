@@ -151,6 +151,7 @@ class ModelProvider:
         top_p: float,
         max_tokens: int,
         max_retries: int,
+        function: Optional[Dict[str, Any]] = None,
     ) -> Any:
         """Sends a request to a specific model with retry logic.
 
@@ -162,6 +163,7 @@ class ModelProvider:
             top_p: Nucleus sampling probability.
             max_tokens: Maximum number of tokens to generate.
             max_retries: Maximum number of retry attempts.
+            function: Optional function definition for structured output.
 
         Returns:
             Any: Chat completion response from the model.
@@ -193,6 +195,13 @@ class ModelProvider:
                         http_client=http_client,
                     )
 
+                    extra_body = None
+                    if function:
+                        extra_body = {
+                            "functions": [function],
+                            "function_call": {"name": function["name"]},
+                        }
+
                     return await client.chat.completions.create(
                         model=model,
                         messages=messages,
@@ -200,6 +209,7 @@ class ModelProvider:
                         top_p=top_p,
                         max_tokens=max_tokens,
                         extra_headers={"X-Session-ID": session_id},
+                        extra_body=extra_body,
                     )
             except AuthenticationError:
                 self._auth.invalidate_token()
@@ -258,3 +268,75 @@ class ModelProvider:
 
         raise last_exception
 
+    async def generate_structured(
+        self,
+        messages: List[Dict[str, Any]],
+        function: Dict[str, Any],
+        session_id: str,
+        temperature: float = 1.0,
+        top_p: float = 1.0,
+        max_tokens: int = 8192,
+        max_retries: int = 3,
+    ) -> Dict[str, Any]:
+        """Generates structured output using GigaChat function calling.
+
+        Forces model to return data in format defined by function schema.
+        Returns parsed arguments dict directly.
+
+        Args:
+            messages: List of message dictionaries for the conversation.
+            function: Function definition dict with name, description, parameters.
+            session_id: Unique session identifier.
+            temperature: Sampling temperature for generation.
+            top_p: Nucleus sampling probability.
+            max_tokens: Maximum number of tokens to generate.
+            max_retries: Maximum number of retry attempts per model.
+
+        Returns:
+            Dict[str, Any]: Parsed function call arguments.
+
+        Raises:
+            ValueError: If model does not return expected function call.
+            APIStatusError: On client errors (400, 402, 403, 413, 422).
+            Exception: If all models in chain fail.
+        """
+        last_exception: Optional[Exception] = None
+
+        for model in self._models_chain:
+            try:
+                response = await self._make_request(
+                    model=model,
+                    messages=messages,
+                    session_id=session_id,
+                    temperature=temperature,
+                    top_p=top_p,
+                    max_tokens=max_tokens,
+                    max_retries=max_retries,
+                    function=function,
+                )
+
+                message = response.choices[0].message
+
+                if not message.function_call:
+                    raise ValueError(
+                        f"Model did not return function call. "
+                        f"Got content: {message.content[:100] if message.content else 'None'}"
+                    )
+
+                if message.function_call.name != function["name"]:
+                    raise ValueError(
+                        f"Wrong function called. "
+                        f"Expected: {function['name']}, got: {message.function_call.name}"
+                    )
+
+                return message.function_call.arguments
+
+            except ValueError:
+                raise
+            except Exception as e:
+                if self._fallback(e):
+                    last_exception = e
+                    continue
+                raise
+
+        raise last_exception
