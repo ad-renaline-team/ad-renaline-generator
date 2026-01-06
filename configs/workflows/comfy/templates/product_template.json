@@ -1,0 +1,166 @@
+{
+  "3": {
+    "inputs": {
+      "seed": [
+        "14",
+        0
+      ],
+      "steps": 8,
+      "cfg": 1.8,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "normal",
+      "denoise": 1,
+      "model": [
+        "4",
+        0
+      ],
+      "positive": [
+        "6",
+        0
+      ],
+      "negative": [
+        "7",
+        0
+      ],
+      "latent_image": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler 1"
+    }
+  },
+  "4": {
+    "inputs": {
+      "ckpt_name": "sdxlLightning_8Steps.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Load Checkpoint"
+    }
+  },
+  "5": {
+    "inputs": {
+      "width": 1024,
+      "height": 576,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Empty Latent Image"
+    }
+  },
+  "6": {
+    "inputs": {
+      "text": "premium commercial product shot, single object, clean minimal background with gentle gradient, soft key light and rim light, crisp edges, realistic reflections, high detail, subtle shadow on surface, shallow depth of field, professional advertising photography, color-balanced, no clutter\n",
+      "clip": [
+        "4",
+        1
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Prompt)"
+    }
+  },
+  "7": {
+    "inputs": {
+      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened,\nout of focus, motion blur, low contrast, underexposed, overexposed,\nbad perspective, warped object, distorted geometry, deformed object, melted, broken shape,\nmultiple products, duplicate objects, clutter, messy background, busy background, distracting background,\ntext, watermark, logo, label text, caption, signature, barcode, QR code,\ncartoon, anime, illustration, cgi\n",
+      "clip": [
+        "4",
+        1
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Negative)"
+    }
+  },
+  "8": {
+    "inputs": {
+      "samples": [
+        "13",
+        0
+      ],
+      "vae": [
+        "4",
+        2
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "9": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "12": {
+    "inputs": {
+      "upscale_method": "bilinear",
+      "scale_by": 1.87,
+      "samples": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "LatentUpscaleBy",
+    "_meta": {
+      "title": "Upscale Latent By"
+    }
+  },
+  "13": {
+    "inputs": {
+      "seed": [
+        "14",
+        0
+      ],
+      "steps": 6,
+      "cfg": 1.4,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "normal",
+      "denoise": 0.22,
+      "model": [
+        "4",
+        0
+      ],
+      "positive": [
+        "6",
+        0
+      ],
+      "negative": [
+        "7",
+        0
+      ],
+      "latent_image": [
+        "12",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler 2"
+    }
+  },
+  "14": {
+    "inputs": {
+      "value": 52023793818127
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Int"
+    }
+  }
+}
