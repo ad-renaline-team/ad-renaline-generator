@@ -1,0 +1,52 @@
+############################################
+# Image generation / Comfy 
+############################################
+
+# Runtime logs (project-level)
+logs/
+logs/*.log
+!logs/.gitkeep
+
+# Generated Comfy workflows + params (keep folders via .gitkeep)
+configs/workflows/comfy/generated/*.json
+configs/workflows/comfy/params/*.json
+!configs/workflows/comfy/generated/.gitkeep
+!configs/workflows/comfy/params/.gitkeep
+
+############################################
+# Backend-only local Python artifacts
+# (applies only inside backend/)
+############################################
+
+backend/**/__pycache__/
+backend/**/*.py[cod]
+
+backend/.venv/
+backend/venv/
+backend/env/
+backend/ENV/
+
+backend/.pytest_cache/
+backend/.mypy_cache/
+backend/.ruff_cache/
+backend/.coverage
+backend/coverage.xml
+backend/htmlcov/
+
+############################################
+# Backend local env (do not commit secrets)
+############################################
+
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# IDE (PyCharm/IntelliJ)
+.idea/
+
+# Python bytecode/cache (only backend scope)
+backend/**/__pycache__/
+backend/**/*.py[cod]
+
+# Generated output images
+data/output/
