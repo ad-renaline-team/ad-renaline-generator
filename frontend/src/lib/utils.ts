@@ -1,0 +1,21 @@
+import { clsx, type ClassValue } from "clsx"
+import type { JSX } from "react";
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+type HOC = (component: () => React.ReactNode) => () => JSX.Element;
+
+export function compose(...hocs: HOC[]): HOC {
+  if (hocs.length === 0) {
+    return (component) => () => component() as JSX.Element;
+  }
+
+  if (hocs.length === 1) {
+    return hocs[0];
+  }
+
+  return hocs.reduce((a, b) => (component) => a(() => b(component)()));
+}
