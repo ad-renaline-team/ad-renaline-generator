@@ -1,8 +1,9 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
+import { ENV_CONFIG } from "./env";
 
 class ApiClient {
     private BASE_URL =
-        "http://localhost:8502";
+        ENV_CONFIG.API_URL;
     private api: AxiosInstance;
     constructor() {
         this.api = axios.create({
