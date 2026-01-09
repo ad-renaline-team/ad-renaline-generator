@@ -9,6 +9,9 @@ from openai import (
     APITimeoutError,
     APIConnectionError,
     APIStatusError,
+    InternalServerError,
+    PermissionDeniedError,
+    NotFoundError,
 )
 from tenacity import (
     retry,
@@ -125,8 +128,15 @@ class ModelProvider:
     @staticmethod
     def _retry(exc: BaseException) -> bool:
         """Determines if an exception should trigger a retry."""
-        if isinstance(exc, (AuthenticationError, RateLimitError, APITimeoutError, APIConnectionError)):
+        if isinstance(exc, (
+            AuthenticationError,
+            RateLimitError,
+            APITimeoutError,
+            APIConnectionError,
+            InternalServerError,
+        )):
             return True
+
         if isinstance(exc, APIStatusError) and exc.status_code >= 500:
             return True
 
@@ -135,9 +145,17 @@ class ModelProvider:
     @staticmethod
     def _fallback(exc: BaseException) -> bool:
         """Determines if an exception should trigger model fallback."""
-        if isinstance(exc, (RateLimitError, APITimeoutError, APIConnectionError)):
+        if isinstance(exc, (
+            RateLimitError,
+            APITimeoutError,
+            APIConnectionError,
+            InternalServerError,
+            PermissionDeniedError,
+            NotFoundError,
+        )):
             return True
-        if isinstance(exc, APIStatusError) and exc.status_code >= 500:
+
+        if isinstance(exc, APIStatusError) and (exc.status_code == 402 or exc.status_code >= 500):
             return True
 
         return False
