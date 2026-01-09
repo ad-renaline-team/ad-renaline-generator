@@ -9,12 +9,12 @@ import re
 from pathlib import Path
 from typing import Any
 
+from app.core.config import GENERATED_WORKFLOWS_DIR, WORKFLOW_TEMPLATES_DIR
 from app.core.logger_config import setup_logger
 
 logger = setup_logger(__name__, prefix="workflow")
 
 VALID_SCENARIOS = {"product", "concept", "person"}
-REQUIRED_PARAMETERS = {"scenario", "prompt", "negative_prompt"}
 
 
 class WorkflowBuilderError(Exception):
@@ -22,7 +22,11 @@ class WorkflowBuilderError(Exception):
 
 
 class ParametersFileError(WorkflowBuilderError):
-    """Raised when there's an issue with the parameters file."""
+    """
+    Raised when there's an issue with the provided parameters.
+
+    NOTE: kept name for backward compatibility (even though params are no longer read from a file).
+    """
 
 
 class TemplateFileError(WorkflowBuilderError):
@@ -31,19 +35,6 @@ class TemplateFileError(WorkflowBuilderError):
 
 class OutputError(WorkflowBuilderError):
     """Raised when there's an issue saving the output workflow."""
-
-
-def _find_repo_root(start: Path) -> Path:
-    for p in (start, *start.parents):
-        if (p / "pyproject.toml").exists() or (p / "docker-compose.yml").exists() or (p / ".git").exists():
-            return p
-    return start
-
-
-REPO_ROOT = _find_repo_root(Path(__file__).resolve())
-
-TEMPLATES_DIR = REPO_ROOT / "configs" / "workflows" / "comfy" / "templates"
-OUTPUT_WORKFLOWS_DIR = REPO_ROOT / "configs" / "workflows" / "comfy" / "generated"
 
 
 def _safe_slug(value: str, max_len: int = 80) -> str:
@@ -74,24 +65,17 @@ def _load_json_file(file_path: Path, error_class: type[Exception], context: str)
         raise error_class(msg) from e
 
 
-def _validate_parameters(parameters: dict[str, Any]) -> str:
-    missing = [p for p in REQUIRED_PARAMETERS if p not in parameters]
-    if missing:
-        msg = f"Missing required parameters: {', '.join(missing)}"
-        logger.error(msg)
-        raise ParametersFileError(msg)
+def _validate_inputs(scenario: str, prompt: str, negative_prompt: str) -> str:
+    if not isinstance(scenario, str) or not scenario.strip():
+        raise ParametersFileError("Parameter 'scenario' must be a non-empty string")
 
-    scenario = parameters.get("scenario")
-    if not isinstance(scenario, str):
-        raise ParametersFileError("Parameter 'scenario' must be a string")
-
+    scenario = scenario.strip()
     if scenario not in VALID_SCENARIOS:
         raise ParametersFileError(
             f"Invalid scenario: '{scenario}'. Must be one of: {', '.join(sorted(VALID_SCENARIOS))}"
         )
 
-    for key in ("prompt", "negative_prompt"):
-        val = parameters.get(key)
+    for key, val in (("prompt", prompt), ("negative_prompt", negative_prompt)):
         if not isinstance(val, str) or not val.strip():
             raise ParametersFileError(f"Parameter '{key}' must be a non-empty string")
 
@@ -105,32 +89,43 @@ def _find_node_by_type(workflow: dict[str, Any], node_type: str) -> str:
     raise TemplateFileError(f"Node type '{node_type}' not found in workflow template")
 
 
-def build_workflow(path_to_parameters: str, output_path: str) -> Path:
+def _find_nodes_by_type(workflow: dict[str, Any], node_type: str) -> list[str]:
+    ids: list[str] = []
+    for node_id, node_data in workflow.items():
+        if isinstance(node_data, dict) and node_data.get("class_type") == node_type:
+            ids.append(str(node_id))
+    return ids
+
+
+def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path: str) -> Path:
     """
-    Build a workflow from parameters and template and save it under:
-      configs/workflows/comfy/generated/
+    Build a workflow from explicit parameters and a template and save it under:
+      configs/workflows/comfy/generated/ (path comes from app.core.config)
 
     Args:
-        path_to_parameters: Path to JSON file with generation parameters.
+        scenario: One of: product | concept | person
+        prompt: Positive prompt (non-empty)
+        negative_prompt: Negative prompt (non-empty)
         output_path: Prefix for SaveImage filename_prefix + used in output workflow filename.
 
     Returns:
         Path to saved workflow file.
     """
-    if not path_to_parameters:
-        raise ParametersFileError("Parameter 'path_to_parameters' cannot be empty")
-    if not output_path:
+    if not output_path or not isinstance(output_path, str) or not output_path.strip():
         raise ParametersFileError("Parameter 'output_path' cannot be empty")
 
-    parameters_path = Path(path_to_parameters)
-    params = _load_json_file(parameters_path, ParametersFileError, "parameters file")
-    scenario = _validate_parameters(params)
+    scenario = _validate_inputs(scenario, prompt, negative_prompt)
 
-    template_path = TEMPLATES_DIR / f"{scenario}_template.json"
+    # templates are stored in WORKFLOW_TEMPLATES_DIR (configs/workflows/comfy/templates)
+    template_path = Path(WORKFLOW_TEMPLATES_DIR) / f"{scenario}_template.json"
     workflow = _load_json_file(template_path, TemplateFileError, f"template file for scenario '{scenario}'")
 
+    # Your templates contain 2 KSampler, but both reference the same prompt nodes.
+    # Using the first KSampler is enough; still validate structure.
     ksampler_node_id = _find_node_by_type(workflow, "KSampler")
-    save_image_node_id = _find_node_by_type(workflow, "SaveImage")
+    save_image_node_ids = _find_nodes_by_type(workflow, "SaveImage")
+    if not save_image_node_ids:
+        raise TemplateFileError("Node type 'SaveImage' not found in workflow template")
 
     try:
         pos_encoder_id = str(workflow[ksampler_node_id]["inputs"]["positive"][0])
@@ -141,14 +136,16 @@ def build_workflow(path_to_parameters: str, output_path: str) -> Path:
     base_pos = workflow[pos_encoder_id]["inputs"].get("text", "")
     base_neg = workflow[neg_encoder_id]["inputs"].get("text", "")
 
-    workflow[pos_encoder_id]["inputs"]["text"] = f"{base_pos}, {params['prompt']}".strip().strip(",")
-    workflow[neg_encoder_id]["inputs"]["text"] = f"{base_neg}, {params['negative_prompt']}".strip().strip(",")
+    workflow[pos_encoder_id]["inputs"]["text"] = f"{base_pos}, {prompt}".strip().strip(",")
+    workflow[neg_encoder_id]["inputs"]["text"] = f"{base_neg}, {negative_prompt}".strip().strip(",")
 
-    workflow[save_image_node_id]["inputs"]["filename_prefix"] = output_path
+    # update all SaveImage nodes
+    for save_id in save_image_node_ids:
+        workflow[save_id]["inputs"]["filename_prefix"] = output_path
 
-    OUTPUT_WORKFLOWS_DIR.mkdir(parents=True, exist_ok=True)
-    out_name = f"{_safe_slug(output_path)}_{scenario}.json"
-    output_file = OUTPUT_WORKFLOWS_DIR / out_name
+    Path(GENERATED_WORKFLOWS_DIR).mkdir(parents=True, exist_ok=True)
+    out_name = f"{_safe_slug(output_path)}_{scenario}.json" 
+    output_file = Path(GENERATED_WORKFLOWS_DIR) / out_name
 
     try:
         with output_file.open("w", encoding="utf-8") as f:
