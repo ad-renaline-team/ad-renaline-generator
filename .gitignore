@@ -50,3 +50,5 @@ backend/**/*.py[cod]
 
 # Generated output images
 data/output/
+
+.env
