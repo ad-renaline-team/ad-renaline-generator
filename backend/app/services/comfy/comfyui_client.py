@@ -21,7 +21,7 @@ except ImportError:
     websocket = None
     HAS_WEBSOCKET = False
 
-from app.core.config import OUTPUT_IMAGES_DIR
+from app.core.config import settings
 from app.core.logger_config import setup_logger
 
 logger = setup_logger(__name__, "comfyui")
@@ -83,7 +83,7 @@ def _extract_output_image_paths(history: dict[str, Any], prompt_id: str) -> list
                 continue
 
             # OUTPUT_IMAGES_DIR is where ComfyUI output is mounted/available to backend
-            path = Path(OUTPUT_IMAGES_DIR) / subfolder / filename if subfolder else Path(OUTPUT_IMAGES_DIR) / filename
+            path = Path(settings.OUTPUT_IMAGES_DIR) / subfolder / filename if subfolder else Path(OUTPUT_IMAGES_DIR) / filename
             result.append(str(path))
 
     return result

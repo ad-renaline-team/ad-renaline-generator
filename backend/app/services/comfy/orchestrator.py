@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from app.core.config import GENERATED_WORKFLOWS_DIR
+from app.core.config import settings
 from .workflow_builder import build_workflow
 from .comfyui_client import run_workflow, WaitMode, ProgressCallback
 
@@ -23,7 +23,7 @@ class GenerationOrchestrator:
         self.comfyui_server = comfyui_server
 
         # Default params dir: рядом с generated (configs/workflows/comfy/params)
-        default_params_dir = GENERATED_WORKFLOWS_DIR.parent / "params"
+        default_params_dir = Path(settings.GENERATED_WORKFLOWS_DIR).parent / "params"
         self.params_dir = Path(params_dir) if params_dir else default_params_dir
         self.params_dir.mkdir(parents=True, exist_ok=True)
 

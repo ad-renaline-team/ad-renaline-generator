@@ -1,37 +1,45 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
-
-
-def _getenv(key: str, default: str) -> str:
-    value = os.getenv(key)
-    return value if value is not None and value != "" else default
+APP_ROOT = Path(__file__).resolve().parent.parent
 
 
-def _as_path(value: str) -> Path:
-    """
-    If env value is absolute -> use as is.
-    If relative -> resolve relative to BASE_DIR (project root).
-    """
-    p = Path(value)
-    return p if p.is_absolute() else (BASE_DIR / p)
+class Settings(BaseSettings):
+    # ─────────────────────────────────────────────────────────────
+    # Existing settings (from main)
+    # ─────────────────────────────────────────────────────────────
+    GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API")
+    GIGACHAT_SCOPE: str = Field(default="GIGACHAT_API_PERS")
+    GIGACHAT_MODEL: str = Field(default="GigaChat-2-Pro")
+    GIGACHAT_MODELS_ORDER: list[str] = Field(default=["GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-2"])
+    GIGACHAT_AUTH_URL: str = Field(default="https://ngw.devices.sberbank.ru:9443/api/v2/oauth")
+    GIGACHAT_BASE_URL: str = Field(default="https://gigachat.devices.sberbank.ru/api/v1")
+
+    DECOMPOSER_SESSION_ID: str = Field(default="decomposer")
+
+    RUSSIAN_CERT_PATH: str = Field(default=str(APP_ROOT / "certs" / "russian_trusted_root_ca_pem.crt"))
+
+    # ─────────────────────────────────────────────────────────────
+    # Added paths for Comfy workflows/logs/output (from feature branch)
+    # ─────────────────────────────────────────────────────────────
+    # Important: project is launched from repo root, so defaults are relative to CWD.
+    LOGS_DIR: Path = Field(default=Path("logs"))
+
+    WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("configs/workflows/comfy/templates"))
+    GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("configs/workflows/comfy/generated"))
+
+    # Directory where ComfyUI saves output images (mounted/accessible to backend)
+    OUTPUT_IMAGES_DIR: Path = Field(default=Path("data/output"))
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 
-# Project root (the process is started from repo root)
-BASE_DIR: Path = Path.cwd().resolve()
-
-# Logs directory
-LOGS_DIR: Path = _as_path(_getenv("LOGS_DIR", "logs"))
-
-# Templates directory (by default same as workflows dir)
-WORKFLOW_TEMPLATES_DIR: Path = _as_path(_getenv("WORKFLOW_TEMPLATES_DIR", "configs/workflows/comfy/templates"))
-# Generated workflows output directory
-GENERATED_WORKFLOWS_DIR: Path = _as_path(_getenv("GENERATED_WORKFLOWS_DIR", "configs/workflows/comfy/generated"))
-
-# Directory where ComfyUI saves output images (mounted/accessible to backend)
-OUTPUT_IMAGES_DIR: Path = _as_path(_getenv("OUTPUT_IMAGES_DIR", "data/output"))
+settings = Settings()

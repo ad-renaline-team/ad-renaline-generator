@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from app.core.config import GENERATED_WORKFLOWS_DIR, WORKFLOW_TEMPLATES_DIR
+from app.core.config import settings
 from app.core.logger_config import setup_logger
 
 logger = setup_logger(__name__, prefix="workflow")
@@ -117,7 +117,7 @@ def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path
     scenario = _validate_inputs(scenario, prompt, negative_prompt)
 
     # templates are stored in WORKFLOW_TEMPLATES_DIR (configs/workflows/comfy/templates)
-    template_path = Path(WORKFLOW_TEMPLATES_DIR) / f"{scenario}_template.json"
+    template_path = Path(settings.WORKFLOW_TEMPLATES_DIR) / f"{scenario}_template.json"
     workflow = _load_json_file(template_path, TemplateFileError, f"template file for scenario '{scenario}'")
 
     # Your templates contain 2 KSampler, but both reference the same prompt nodes.
@@ -143,9 +143,9 @@ def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path
     for save_id in save_image_node_ids:
         workflow[save_id]["inputs"]["filename_prefix"] = output_path
 
-    Path(GENERATED_WORKFLOWS_DIR).mkdir(parents=True, exist_ok=True)
+    Path(settings.GENERATED_WORKFLOWS_DIR).mkdir(parents=True, exist_ok=True)
     out_name = f"{_safe_slug(output_path)}_{scenario}.json" 
-    output_file = Path(GENERATED_WORKFLOWS_DIR) / out_name
+    output_file = Path(settings.GENERATED_WORKFLOWS_DIR) / out_name
 
     try:
         with output_file.open("w", encoding="utf-8") as f:

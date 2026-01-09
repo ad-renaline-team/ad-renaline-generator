@@ -12,3 +12,4 @@ rabbitmq
 pillow
 python-multipart
 flower
+pydantic_settings
