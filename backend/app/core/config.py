@@ -9,9 +9,6 @@ APP_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    # ─────────────────────────────────────────────────────────────
-    # Existing settings (from main)
-    # ─────────────────────────────────────────────────────────────
     GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API")
     GIGACHAT_SCOPE: str = Field(default="GIGACHAT_API_PERS")
     GIGACHAT_MODEL: str = Field(default="GigaChat-2-Pro")
@@ -23,10 +20,6 @@ class Settings(BaseSettings):
 
     RUSSIAN_CERT_PATH: str = Field(default=str(APP_ROOT / "certs" / "russian_trusted_root_ca_pem.crt"))
 
-    # ─────────────────────────────────────────────────────────────
-    # Added paths for Comfy workflows/logs/output (from feature branch)
-    # ─────────────────────────────────────────────────────────────
-    # Important: project is launched from repo root, so defaults are relative to CWD.
     LOGS_DIR: Path = Field(default=Path("logs"))
 
     WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("configs/workflows/comfy/templates"))

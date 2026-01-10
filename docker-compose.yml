@@ -16,14 +16,20 @@ services:
       rabbitmq:
         condition: service_healthy
     command: uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
+    ports:
+      - "8502:8502"
+    networks:
+      - app-network
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL}
     container_name: app-frontend
     environment:
-      - VITE_API_URL=http://localhost:8502
+      - VITE_API_URL=${VITE_API_URL}
     ports:
       - "80:80"
       - "443:443"
@@ -50,6 +56,8 @@ services:
       timeout: 5s
       retries: 20
       start_period: 10s
+    networks:
+      - app-network
 
   generator_worker:
     build:
@@ -70,6 +78,8 @@ services:
       rabbitmq:
         condition: service_healthy
     command: celery -A app.core.celery_app worker --pool threads --loglevel=INFO
+    networks:
+      - app-network
 
   flower:
     build:
@@ -90,6 +100,16 @@ services:
     command: celery -A app.core.celery_app flower --port=5555 --broker=amqp://user:user@rabbitmq:5672//
     ports:
       - "5555:5555"
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
 
 volumes:
   rabbitmq-data:

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useJob } from "@/hooks/useJob";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { buildUrl } from "@/lib/utils";
 
 export const App = () => {
   const [prompt, setPrompt] = useState("");
@@ -57,7 +58,7 @@ export const App = () => {
                   ) : imgUrl ? (
                     <img
                       className="w-full h-auto aspect-video"
-                      src={imgUrl}
+                      src={buildUrl(imgUrl)}
                       alt="Пример сгенерированного изображения"
                     />
                   ) : (
@@ -146,7 +147,7 @@ export const App = () => {
           onOpenChange={setIsOpenDialog}
         >
           <DialogContent className="min-w-[80vw] min-h-auto">
-            <img className="w-full h-auto aspect-video" src={imgUrl} alt="" />
+            <img className="w-full h-auto aspect-video" src={buildUrl(imgUrl)} alt="" />
           </DialogContent>
         </Dialog>
       )}

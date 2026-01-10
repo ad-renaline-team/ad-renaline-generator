@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 import type { JSX } from "react";
 import { twMerge } from "tailwind-merge"
+import { ENV_CONFIG } from "./env";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -19,3 +20,5 @@ export function compose(...hocs: HOC[]): HOC {
 
   return hocs.reduce((a, b) => (component) => a(() => b(component)()));
 }
+
+export const buildUrl = (url: string) => `${ENV_CONFIG.API_URL}${url}`
