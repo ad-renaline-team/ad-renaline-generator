@@ -3,3 +3,4 @@
 # Основные зависимости backend находятся в requirements.txt.,
 
 websocket-client>=1.6.0
+python-dotenv

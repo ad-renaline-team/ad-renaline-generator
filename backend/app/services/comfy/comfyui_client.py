@@ -21,6 +21,7 @@ except ImportError:
     websocket = None
     HAS_WEBSOCKET = False
 
+from app.core.config import settings
 from app.core.logger_config import setup_logger
 
 logger = setup_logger(__name__, "comfyui")
@@ -48,6 +49,44 @@ class ComfyUIProtocolError(ComfyUIClientError):
 
 class ComfyUITimeoutError(ComfyUIClientError):
     """Raised when waiting for completion times out."""
+
+
+def _extract_output_image_paths(history: dict[str, Any], prompt_id: str) -> list[str]:
+    """
+    Convert ComfyUI history outputs into absolute-ish paths on the backend host,
+    using OUTPUT_IMAGES_DIR from config.
+
+    ComfyUI usually returns items like:
+      history[prompt_id]["outputs"][<node_id>]["images"] = [
+        {"filename": "...png", "subfolder": "...", "type": "output"}
+      ]
+    """
+    result: list[str] = []
+    prompt_entry = history.get(prompt_id, {})
+    outputs = prompt_entry.get("outputs", {})
+    if not isinstance(outputs, dict):
+        return result
+
+    for _node_id, out in outputs.items():
+        if not isinstance(out, dict):
+            continue
+        images = out.get("images", [])
+        if not isinstance(images, list):
+            continue
+
+        for img in images:
+            if not isinstance(img, dict):
+                continue
+            filename = img.get("filename")
+            subfolder = img.get("subfolder") or ""
+            if not filename or not isinstance(filename, str):
+                continue
+
+            # OUTPUT_IMAGES_DIR is where ComfyUI output is mounted/available to backend
+            path = Path(settings.OUTPUT_IMAGES_DIR) / subfolder / filename if subfolder else Path(OUTPUT_IMAGES_DIR) / filename
+            result.append(str(path))
+
+    return result
 
 
 @dataclass
@@ -79,6 +118,10 @@ class CompletionResult:
     def is_success(self) -> bool:
         return bool(self.history.get(self.prompt_id, {}).get("outputs"))
 
+    @property
+    def output_images(self) -> list[str]:
+        return _extract_output_image_paths(self.history, self.prompt_id)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "prompt_id": self.prompt_id,
@@ -87,6 +130,7 @@ class CompletionResult:
             "started_at": self.started_at.isoformat(),
             "duration_ms": self.duration_ms,
             "is_success": self.is_success,
+            "output_images": self.output_images,
         }
 
 
@@ -102,7 +146,7 @@ ProgressCallback = Callable[[str, int, int], None]
 class ComfyUIClient:
     def __init__(
         self,
-        server_address: str = "127.0.0.1:8000",
+        server_address: str = "127.0.0.1:8188",  # ComfyUI default port
         http_timeout: float = 30.0,
         poll_interval: float = 0.5,
         default_wait_timeout: Optional[float] = None,
@@ -138,7 +182,7 @@ class ComfyUIClient:
                 body = e.read().decode("utf-8", errors="replace")
             except Exception:
                 body = ""
-            raise ComfyUIRequestError(e.code, body, f"HTTP {e.code}: {body[:200]}")
+            raise ComfyUIRequestError(e.code, body, f"HTTP {e.code}: {body[:200]}") from e
 
         except (error.URLError, ConnectionError, TimeoutError) as e:
             raise ComfyUIConnectionError(f"Cannot connect to ComfyUI at {self.server_address}: {e}") from e
@@ -178,7 +222,11 @@ class ComfyUIClient:
         elif mode == WaitMode.POLLING:
             history = self._wait_polling(prompt_id, timeout, on_progress)
         else:
-            history = self._wait_websocket(prompt_id, timeout, on_progress) if HAS_WEBSOCKET else self._wait_polling(prompt_id, timeout, on_progress)
+            history = (
+                self._wait_websocket(prompt_id, timeout, on_progress)
+                if HAS_WEBSOCKET
+                else self._wait_polling(prompt_id, timeout, on_progress)
+            )
 
         completed_at = datetime.now()
         duration_ms = int((completed_at - started_at).total_seconds() * 1000)
@@ -289,7 +337,7 @@ class ComfyUIClient:
 
 def run_workflow(
     workflow_path: str | Path,
-    server_address: str = "127.0.0.1:8000",
+    server_address: str = "127.0.0.1:8188",  # ComfyUI default port
     wait: bool = True,
     wait_mode: WaitMode = WaitMode.AUTO,
     wait_timeout: Optional[float] = None,

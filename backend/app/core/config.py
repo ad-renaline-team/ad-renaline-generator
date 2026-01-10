@@ -1,8 +1,12 @@
+from __future__ import annotations
+
 from pathlib import Path
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_ROOT = Path(__file__).resolve().parent.parent
+
 
 class Settings(BaseSettings):
     GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API")
@@ -16,10 +20,19 @@ class Settings(BaseSettings):
 
     RUSSIAN_CERT_PATH: str = Field(default=str(APP_ROOT / "certs" / "russian_trusted_root_ca_pem.crt"))
 
+    LOGS_DIR: Path = Field(default=Path("logs"))
+
+    WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("configs/workflows/comfy/templates"))
+    GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("configs/workflows/comfy/generated"))
+
+    # Directory where ComfyUI saves output images (mounted/accessible to backend)
+    OUTPUT_IMAGES_DIR: Path = Field(default=Path("data/output"))
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
     )
+
 
 settings = Settings()
