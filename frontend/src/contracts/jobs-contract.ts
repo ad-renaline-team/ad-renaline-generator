@@ -1,8 +1,10 @@
 export type CreateJobReq = {
     prompt: string,
-    style: string,
+    style: PromptStyle,
     lang: string
 }
+
+export type PromptStyle = "product" | "concept" | "person"
 
 export type CreateJobRes = {
     job_id: string
