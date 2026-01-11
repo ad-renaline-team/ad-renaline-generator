@@ -12,8 +12,6 @@ from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Optional
-from urllib import error, request
-
 try:
     import websocket
     HAS_WEBSOCKET = True
@@ -21,72 +19,16 @@ except ImportError:
     websocket = None
     HAS_WEBSOCKET = False
 
-from app.core.config import settings
-from app.core.logger_config import setup_logger
-
-logger = setup_logger(__name__, "comfyui")
-
-
-class ComfyUIClientError(Exception):
-    """Base exception for all ComfyUI client errors."""
-
-
-class ComfyUIConnectionError(ComfyUIClientError):
-    """Raised when ComfyUI is unreachable (network/DNS/timeout)."""
-
-
-class ComfyUIRequestError(ComfyUIClientError):
-    """Raised when ComfyUI returns HTTP 4xx/5xx errors."""
-    def __init__(self, status_code: int, body: str, message: str = ""):
-        self.status_code = status_code
-        self.body = body
-        super().__init__(message or f"ComfyUI request failed with status {status_code}")
-
-
-class ComfyUIProtocolError(ComfyUIClientError):
-    """Raised for protocol violations (malformed JSON, missing required fields)."""
-
-
-class ComfyUITimeoutError(ComfyUIClientError):
-    """Raised when waiting for completion times out."""
-
-
-def _extract_output_image_paths(history: dict[str, Any], prompt_id: str) -> list[str]:
-    """
-    Convert ComfyUI history outputs into absolute-ish paths on the backend host,
-    using OUTPUT_IMAGES_DIR from config.
-
-    ComfyUI usually returns items like:
-      history[prompt_id]["outputs"][<node_id>]["images"] = [
-        {"filename": "...png", "subfolder": "...", "type": "output"}
-      ]
-    """
-    result: list[str] = []
-    prompt_entry = history.get(prompt_id, {})
-    outputs = prompt_entry.get("outputs", {})
-    if not isinstance(outputs, dict):
-        return result
-
-    for _node_id, out in outputs.items():
-        if not isinstance(out, dict):
-            continue
-        images = out.get("images", [])
-        if not isinstance(images, list):
-            continue
-
-        for img in images:
-            if not isinstance(img, dict):
-                continue
-            filename = img.get("filename")
-            subfolder = img.get("subfolder") or ""
-            if not filename or not isinstance(filename, str):
-                continue
-
-            # OUTPUT_IMAGES_DIR is where ComfyUI output is mounted/available to backend
-            path = Path(settings.OUTPUT_IMAGES_DIR) / subfolder / filename if subfolder else Path(OUTPUT_IMAGES_DIR) / filename
-            result.append(str(path))
-
-    return result
+from .comfyui_downloader import download_output_images as _download_output_images
+from .comfyui_errors import (
+    ComfyUIClientError,
+    ComfyUIConnectionError,
+    ComfyUIProtocolError,
+    ComfyUIRequestError,
+    ComfyUITimeoutError,
+)
+from .comfyui_history import _extract_output_image_paths
+from .comfyui_transport import ComfyUITransport
 
 
 @dataclass
@@ -142,6 +84,20 @@ class WaitMode(Enum):
 
 ProgressCallback = Callable[[str, int, int], None]
 
+__all__ = [
+    "ComfyUIClient",
+    "ComfyUIClientError",
+    "ComfyUIConnectionError",
+    "ComfyUIProtocolError",
+    "ComfyUIRequestError",
+    "ComfyUITimeoutError",
+    "CompletionResult",
+    "ProgressCallback",
+    "QueuePromptResponse",
+    "WaitMode",
+    "run_workflow",
+]
+
 
 class ComfyUIClient:
     def __init__(
@@ -149,7 +105,7 @@ class ComfyUIClient:
         server_address: str = "127.0.0.1:8188",  # ComfyUI default port
         http_timeout: float = 30.0,
         poll_interval: float = 0.5,
-        default_wait_timeout: Optional[float] = None,
+        default_wait_timeout: Optional[float] = 300.0,
     ):
         self.server_address = server_address
         self.protocol = "http"
@@ -158,37 +114,15 @@ class ComfyUIClient:
         self.http_timeout = http_timeout
         self.poll_interval = poll_interval
         self.default_wait_timeout = default_wait_timeout
-
-    def _build_url(self, endpoint: str) -> str:
-        return f"{self.protocol}://{self.server_address}/{endpoint}"
-
-    def _build_ws_url(self) -> str:
-        return f"{self.ws_protocol}://{self.server_address}/ws?clientId={self.client_id}"
-
-    def _make_request(self, url: str, data: Optional[bytes] = None) -> dict[str, Any]:
-        headers = {"Content-Type": "application/json"} if data else {}
-
-        try:
-            req = request.Request(url, data=data, headers=headers)
-            with request.urlopen(req, timeout=self.http_timeout) as response:
-                body = response.read().decode("utf-8")
-                try:
-                    return json.loads(body)
-                except json.JSONDecodeError as e:
-                    raise ComfyUIProtocolError(f"Invalid JSON response: {e}") from e
-
-        except error.HTTPError as e:
-            try:
-                body = e.read().decode("utf-8", errors="replace")
-            except Exception:
-                body = ""
-            raise ComfyUIRequestError(e.code, body, f"HTTP {e.code}: {body[:200]}") from e
-
-        except (error.URLError, ConnectionError, TimeoutError) as e:
-            raise ComfyUIConnectionError(f"Cannot connect to ComfyUI at {self.server_address}: {e}") from e
+        self._transport = ComfyUITransport(
+            server_address=self.server_address,
+            http_timeout=self.http_timeout,
+            protocol=self.protocol,
+            ws_protocol=self.ws_protocol,
+        )
 
     def queue_prompt(self, workflow: dict[str, Any]) -> QueuePromptResponse:
-        url = self._build_url("prompt")
+        url = self._transport.build_url("prompt")
         payload = {"prompt": workflow, "client_id": self.client_id}
 
         try:
@@ -196,14 +130,14 @@ class ComfyUIClient:
         except (TypeError, ValueError) as e:
             raise ComfyUIProtocolError(f"Failed to serialize workflow: {e}") from e
 
-        response = self._make_request(url, data)
+        response = self._transport.request_json(url, data)
         return QueuePromptResponse.from_response(response)
 
     def get_history(self, prompt_id: str) -> dict[str, Any]:
-        return self._make_request(self._build_url(f"history/{prompt_id}"))
+        return self._transport.request_json(self._transport.build_url(f"history/{prompt_id}"))
 
     def get_queue(self) -> dict[str, Any]:
-        return self._make_request(self._build_url("queue"))
+        return self._transport.request_json(self._transport.build_url("queue"))
 
     def wait_for_completion(
         self,
@@ -214,6 +148,8 @@ class ComfyUIClient:
     ) -> CompletionResult:
         if timeout is None:
             timeout = self.default_wait_timeout
+        if timeout is None:
+            timeout = 300.0
 
         started_at = datetime.now()
 
@@ -239,6 +175,54 @@ class ComfyUIClient:
             duration_ms=duration_ms,
         )
 
+    def _wait_history_ready(
+        self,
+        prompt_id: str,
+        timeout: Optional[float],
+        poll_interval: float = 0.2,
+    ) -> dict[str, Any]:
+        start_time = time.time()
+        effective_timeout = 5.0 if timeout is None else max(0.0, timeout)
+
+        while True:
+            try:
+                history = self.get_history(prompt_id)
+            except ComfyUIConnectionError:
+                history = {}
+
+            if prompt_id in history:
+                return history
+
+            if (time.time() - start_time) >= effective_timeout:
+                raise ComfyUITimeoutError(
+                    f"History not ready for prompt {prompt_id} after {effective_timeout:.1f}s"
+                )
+
+            time.sleep(poll_interval)
+
+    def download_output_images(
+        self,
+        history: dict[str, Any],
+        prompt_id: str,
+        output_dir: Optional[str | Path] = None,
+        overwrite: bool = False,
+        retries: int = 3,
+        retry_delay: float = 0.5,
+        raise_on_error: bool = False,
+        errors: Optional[list[str]] = None,
+    ) -> list[str]:
+        return _download_output_images(
+            transport=self._transport,
+            history=history,
+            prompt_id=prompt_id,
+            output_dir=output_dir,
+            overwrite=overwrite,
+            retries=retries,
+            retry_delay=retry_delay,
+            raise_on_error=raise_on_error,
+            errors=errors,
+        )
+
     def _wait_websocket(
         self,
         prompt_id: str,
@@ -248,7 +232,7 @@ class ComfyUIClient:
         if websocket is None:
             raise ComfyUIConnectionError("WebSocket library not available")
 
-        ws_url = self._build_ws_url()
+        ws_url = self._transport.build_ws_url(self.client_id)
 
         try:
             ws = websocket.create_connection(ws_url, timeout=timeout)
@@ -262,7 +246,11 @@ class ComfyUIClient:
                 if timeout and (time.time() - start_time) > timeout:
                     raise ComfyUITimeoutError(f"WebSocket wait timeout ({timeout}s)")
 
-                receive_timeout = min(1.0, timeout - (time.time() - start_time)) if timeout else 1.0
+                if timeout:
+                    remaining = timeout - (time.time() - start_time)
+                    receive_timeout = max(0.1, min(1.0, remaining))
+                else:
+                    receive_timeout = 1.0
                 ws.settimeout(receive_timeout)
 
                 try:
@@ -293,7 +281,11 @@ class ComfyUIClient:
         finally:
             ws.close()
 
-        return self.get_history(prompt_id)
+        history_timeout = None
+        if timeout is not None:
+            history_timeout = max(0.0, timeout - (time.time() - start_time))
+
+        return self._wait_history_ready(prompt_id, history_timeout)
 
     def _wait_polling(
         self,
@@ -342,6 +334,9 @@ def run_workflow(
     wait_mode: WaitMode = WaitMode.AUTO,
     wait_timeout: Optional[float] = None,
     on_progress: Optional[ProgressCallback] = None,
+    download_images: bool = True,
+    download_dir: Optional[str | Path] = None,
+    download_overwrite: bool = False,
 ) -> dict[str, Any]:
     workflow_path = Path(workflow_path)
 
@@ -363,4 +358,16 @@ def run_workflow(
         timeout=wait_timeout,
         on_progress=on_progress,
     )
-    return result.to_dict()
+    payload = result.to_dict()
+    if download_images:
+        download_errors: list[str] = []
+        payload["output_images"] = client.download_output_images(
+            history=result.history,
+            prompt_id=result.prompt_id,
+            output_dir=download_dir,
+            overwrite=download_overwrite,
+            errors=download_errors,
+        )
+        if download_errors:
+            payload["output_image_errors"] = download_errors
+    return payload
