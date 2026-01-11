@@ -8,10 +8,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { useJob } from "@/hooks/useJob";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { buildUrl } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import type { PromptStyle } from "@/contracts/jobs-contract";
+import { PROMPT_STYLES } from "@/lib/constants";
 
 export const App = () => {
   const [prompt, setPrompt] = useState("");
   const [isOpenDialog, setIsOpenDialog] = useState<boolean>(false);
+  const [promptStyle, setPromptStyle] = useState<PromptStyle>("concept");
 
   const { imgUrl, generateImage, isLoading } = useJob();
 
@@ -19,9 +23,8 @@ export const App = () => {
     await generateImage({
       lang: "Русский",
       prompt: prompt,
-      style: "Модерн",
+      style: promptStyle,
     });
-    setIsOpenDialog(true);
   };
 
   const handleDownload = () => {
@@ -49,7 +52,7 @@ export const App = () => {
                 </Label>
               </div>
               <div className="relative group rounded-2xl overflow-hidden border-2 border-border/50">
-                <div className="w-full flex justify-center items-center sm:min-h-50 md:min-h-70 lg:min-h-100  xl:min-h-120 2xl:min-h-110 ">
+                <div className="w-full flex justify-center items-center h-30 sm:min-h-50 md:min-h-70 lg:min-h-100  xl:min-h-120 2xl:min-h-110 ">
                   {isLoading ? (
                     <div className="flex items-center gap-4 text-lg lg:text-2xl">
                       <Spinner className="h-12 w-12" />
@@ -95,23 +98,51 @@ export const App = () => {
 
             <div className="space-y-6 md:space-y-8">
               <div className="grid gap-4 md:gap-6">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="description"
-                    className="text-base md:text-lg font-semibold"
-                  >
-                    Описание для генерации
-                  </Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Опишите детали изображения, стиль, цвета, настроение..."
-                    className="min-h-30 md:min-h-37.5 text-base resize-none"
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Чем детальнее описание, тем лучше результат
-                  </p>
+                <div className="flex justify-between gap-5 w-full">
+                  <div className="space-y-2 w-full">
+                    {" "}
+                    <Label
+                      htmlFor="description"
+                      className="text-base md:text-lg font-semibold"
+                    >
+                      Описание для генерации
+                    </Label>
+                    <Textarea
+                      id="description"
+                      placeholder="Опишите детали изображения, стиль, цвета, настроение..."
+                      className="min-h-30 md:min-h-37.5 text-base resize-none"
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      Чем детальнее описание, тем лучше результат
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="description"
+                      className="text-base md:text-lg font-semibold"
+                    >
+                      Натройки
+                    </Label>
+                    <Label htmlFor="description" className="text-base">
+                      Стиль
+                    </Label>
+                    <RadioGroup
+                      onValueChange={(val) =>
+                        setPromptStyle(val as PromptStyle)
+                      }
+                      className="h-fit"
+                      defaultValue={PROMPT_STYLES.concept}
+                    >
+                      {Object.entries(PROMPT_STYLES).map(([key, value]) => (
+                        <div className="flex items-center gap-3">
+                          <RadioGroupItem value={key} id={key} />
+                          <Label htmlFor={key}>{value}</Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </div>
                 </div>
               </div>
 
@@ -147,7 +178,11 @@ export const App = () => {
           onOpenChange={setIsOpenDialog}
         >
           <DialogContent className="min-w-[80vw] min-h-auto">
-            <img className="w-full h-auto aspect-video" src={buildUrl(imgUrl)} alt="" />
+            <img
+              className="w-full h-auto aspect-video"
+              src={buildUrl(imgUrl)}
+              alt=""
+            />
           </DialogContent>
         </Dialog>
       )}
