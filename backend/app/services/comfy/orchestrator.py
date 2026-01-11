@@ -17,7 +17,7 @@ from .comfyui_client import run_workflow, WaitMode, ProgressCallback
 class GenerationOrchestrator:
     def __init__(
         self,
-        comfyui_server: str = "127.0.0.1:8000",
+        comfyui_server: str = "127.0.0.1:8188",
         params_dir: Optional[str] = None,
     ):
         self.comfyui_server = comfyui_server
