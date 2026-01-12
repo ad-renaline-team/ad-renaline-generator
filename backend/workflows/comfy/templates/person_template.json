@@ -1,47 +1,40 @@
 {
-  "3": {
+  "1": {
     "inputs": {
-      "seed": [
-        "14",
-        0
-      ],
-      "steps": 8,
-      "cfg": 1.8,
-      "sampler_name": "euler_ancestral",
-      "scheduler": "normal",
-      "denoise": 1,
-      "model": [
-        "4",
-        0
-      ],
-      "positive": [
-        "6",
-        0
-      ],
-      "negative": [
-        "7",
-        0
-      ],
-      "latent_image": [
-        "5",
-        0
-      ]
-    },
-    "class_type": "KSampler",
-    "_meta": {
-      "title": "KSampler 1"
-    }
-  },
-  "4": {
-    "inputs": {
-      "ckpt_name": "sdxlLightning_8Steps.safetensors"
+      "ckpt_name": "sdXL_v10VAEFix.safetensors"
     },
     "class_type": "CheckpointLoaderSimple",
     "_meta": {
       "title": "Load Checkpoint"
     }
   },
-  "5": {
+  "2": {
+    "inputs": {
+      "text": "photorealistic candid action photo of one person: a happy barista in a modern cafe uniform holding a takeaway coffee cup and smiling to the camera, natural expression, realistic skin texture, sharp focus on the person, correct anatomy, realistic hands, clean composition, simple uncluttered background, soft natural lighting, 35mm photo, shallow depth of field, gentle bokeh, professional commercial photography, high detail, photorealistic, natural candid action shot, one person clearly performing an action, expressive face, correct anatomy, realistic hands, sharp focus on the person, clean composition, uncluttered background, soft natural lighting, high detail, skin texture, natural colors, 35mm photo, shallow depth of field, bokeh\n",
+      "clip": [
+        "1",
+        1
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Prompt)"
+    }
+  },
+  "3": {
+    "inputs": {
+      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened,\nbad anatomy, bad proportions, deformed body, distorted limbs,\nextra fingers, missing fingers, fused fingers, bad hands,\ndeformed face, asymmetrical face, cross-eyed, bad eyes, bad teeth,\ntext, watermark, logo, caption, signature,\ncartoon, anime, illustration\n",
+      "clip": [
+        "1",
+        1
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Prompt)"
+    }
+  },
+  "4": {
     "inputs": {
       "width": 1024,
       "height": 576,
@@ -52,40 +45,69 @@
       "title": "Empty Latent Image"
     }
   },
+  "5": {
+    "inputs": {
+      "model_name": "RealESRGAN_x2plus.pth"
+    },
+    "class_type": "UpscaleModelLoader",
+    "_meta": {
+      "title": "Load Upscale Model"
+    }
+  },
   "6": {
     "inputs": {
-      "text": "photorealistic, natural candid action shot, one person clearly performing an action, expressive face, correct anatomy, realistic hands, sharp focus on the person, clean composition, uncluttered background, soft natural lighting, high detail, skin texture, natural colors, 35mm photo, shallow depth of field, bokeh\n",
-      "clip": [
+      "seed": 859340299753582,
+      "steps": 32,
+      "cfg": 7,
+      "sampler_name": "dpmpp_2m_sde",
+      "scheduler": "karras",
+      "denoise": 1,
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "latent_image": [
         "4",
-        1
+        0
       ]
     },
-    "class_type": "CLIPTextEncode",
+    "class_type": "KSampler",
     "_meta": {
-      "title": "CLIP Text Encode (Prompt)"
+      "title": "KSampler"
     }
   },
   "7": {
     "inputs": {
-      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened,\nbad anatomy, bad proportions, deformed body, distorted limbs,\nextra fingers, missing fingers, fused fingers, bad hands,\ndeformed face, asymmetrical face, cross-eyed, bad eyes, bad teeth,\ntext, watermark, logo, caption, signature,\ncartoon, anime, illustration\n",
-      "clip": [
-        "4",
-        1
+      "upscale_model": [
+        "5",
+        0
+      ],
+      "image": [
+        "8",
+        0
       ]
     },
-    "class_type": "CLIPTextEncode",
+    "class_type": "ImageUpscaleWithModel",
     "_meta": {
-      "title": "CLIP Text Encode (Negative)"
+      "title": "Upscale Image (using Model)"
     }
   },
   "8": {
     "inputs": {
       "samples": [
-        "13",
+        "6",
         0
       ],
       "vae": [
-        "4",
+        "1",
         2
       ]
     },
@@ -98,7 +120,7 @@
     "inputs": {
       "filename_prefix": "ComfyUI",
       "images": [
-        "8",
+        "10",
         0
       ]
     },
@@ -107,60 +129,21 @@
       "title": "Save Image"
     }
   },
-  "12": {
+  "10": {
     "inputs": {
-      "upscale_method": "bilinear",
-      "scale_by": 1.87,
-      "samples": [
-        "3",
-        0
-      ]
-    },
-    "class_type": "LatentUpscaleBy",
-    "_meta": {
-      "title": "Upscale Latent By"
-    }
-  },
-  "13": {
-    "inputs": {
-      "seed": [
-        "14",
-        0
-      ],
-      "steps": 6,
-      "cfg": 1.4,
-      "sampler_name": "euler_ancestral",
-      "scheduler": "normal",
-      "denoise": 0.22,
-      "model": [
-        "4",
-        0
-      ],
-      "positive": [
-        "6",
-        0
-      ],
-      "negative": [
+      "resize_type": "scale dimensions",
+      "resize_type.width": 1920,
+      "resize_type.height": 1080,
+      "resize_type.crop": "center",
+      "scale_method": "lanczos",
+      "input": [
         "7",
         0
-      ],
-      "latent_image": [
-        "12",
-        0
       ]
     },
-    "class_type": "KSampler",
+    "class_type": "ResizeImageMaskNode",
     "_meta": {
-      "title": "KSampler 2"
-    }
-  },
-  "14": {
-    "inputs": {
-      "value": 52023793818127
-    },
-    "class_type": "PrimitiveInt",
-    "_meta": {
-      "title": "Int"
+      "title": "Resize Image/Mask"
     }
   }
 }
