@@ -9,7 +9,7 @@ APP_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API")
+    GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API", default="")
     GIGACHAT_SCOPE: str = Field(default="GIGACHAT_API_PERS")
     GIGACHAT_MODEL: str = Field(default="GigaChat-2-Pro")
     GIGACHAT_MODELS_ORDER: list[str] = Field(default=["GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-2"])
@@ -22,11 +22,11 @@ class Settings(BaseSettings):
 
     LOGS_DIR: Path = Field(default=Path("logs"))
 
-    WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("configs/workflows/comfy/templates"))
-    GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("configs/workflows/comfy/generated"))
+    WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("workflows/comfy/templates"))
+    GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("workflows/comfy/generated"))
 
     # Directory where ComfyUI saves output images (mounted/accessible to backend)
-    OUTPUT_IMAGES_DIR: Path = Field(default=Path("data/output"))
+    OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data/output"))
 
     model_config = SettingsConfigDict(
         env_file=".env",

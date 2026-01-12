@@ -14,7 +14,7 @@ router = APIRouter(prefix="/jobs")
 
 @router.post("/create")
 async def create_job(job: Job):
-    task = generate_ad_image.delay(job.prompt)
+    task = generate_ad_image.delay(job.prompt, job.style)
     return {"job_id": task.id}
 
 
