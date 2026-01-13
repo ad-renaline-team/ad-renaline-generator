@@ -1,81 +1,26 @@
 {
-  "1": {
-    "inputs": {
-      "ckpt_name": "sdXL_v10VAEFix.safetensors"
-    },
-    "class_type": "CheckpointLoaderSimple",
-    "_meta": {
-      "title": "Load Checkpoint"
-    }
-  },
-  "2": {
-    "inputs": {
-      "text": "modern tech advertising background, soft volumetric light beams, subtle haze, clean geometric forms, minimal and uncluttered, gentle reflections, smooth gradient, large negative space, professional commercial backdrop, realistic lighting, high-quality advertising background, no main subject, balanced composition, clean modern design, minimal and uncluttered, soft lighting, subtle depth, gentle gradients, harmonious color palette, large negative space for text placement, not busy, not over-detailed, professional brand-friendly look",
-      "clip": [
-        "1",
-        1
-      ]
-    },
-    "class_type": "CLIPTextEncode",
-    "_meta": {
-      "title": "CLIP Text Encode (Prompt)"
-    }
-  },
   "3": {
     "inputs": {
-      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened,\nbusy background, clutter, messy scene, too many details, chaotic composition,\nprominent object, main subject, foreground subject, product, person, people, face, hands,\ntext, watermark, logo, caption, signature, poster, typography,\nover-saturated, harsh shadows, extreme contrast,\ncartoon, anime, illustration\n",
-      "clip": [
-        "1",
-        1
-      ]
-    },
-    "class_type": "CLIPTextEncode",
-    "_meta": {
-      "title": "CLIP Text Encode (Prompt)"
-    }
-  },
-  "4": {
-    "inputs": {
-      "width": 1024,
-      "height": 576,
-      "batch_size": 1
-    },
-    "class_type": "EmptyLatentImage",
-    "_meta": {
-      "title": "Empty Latent Image"
-    }
-  },
-  "5": {
-    "inputs": {
-      "model_name": "RealESRGAN_x2plus.pth"
-    },
-    "class_type": "UpscaleModelLoader",
-    "_meta": {
-      "title": "Load Upscale Model"
-    }
-  },
-  "6": {
-    "inputs": {
-      "seed": 992435449822286,
-      "steps": 32,
-      "cfg": 7,
-      "sampler_name": "dpmpp_2m_sde",
-      "scheduler": "karras",
+      "seed": 874202664319322,
+      "steps": 30,
+      "cfg": 5.45,
+      "sampler_name": "euler",
+      "scheduler": "sgm_uniform",
       "denoise": 1,
       "model": [
-        "1",
+        "4",
         0
       ],
       "positive": [
-        "2",
+        "16",
         0
       ],
       "negative": [
-        "3",
+        "40",
         0
       ],
       "latent_image": [
-        "4",
+        "53",
         0
       ]
     },
@@ -84,30 +29,23 @@
       "title": "KSampler"
     }
   },
-  "7": {
+  "4": {
     "inputs": {
-      "upscale_model": [
-        "5",
-        0
-      ],
-      "image": [
-        "8",
-        0
-      ]
+      "ckpt_name": "sd3.5_large_fp8_scaled.safetensors"
     },
-    "class_type": "ImageUpscaleWithModel",
+    "class_type": "CheckpointLoaderSimple",
     "_meta": {
-      "title": "Upscale Image (using Model)"
+      "title": "Load Checkpoint"
     }
   },
   "8": {
     "inputs": {
       "samples": [
-        "6",
+        "3",
         0
       ],
       "vae": [
-        "1",
+        "4",
         2
       ]
     },
@@ -120,7 +58,7 @@
     "inputs": {
       "filename_prefix": "ComfyUI",
       "images": [
-        "10",
+        "56",
         0
       ]
     },
@@ -129,7 +67,103 @@
       "title": "Save Image"
     }
   },
-  "10": {
+  "16": {
+    "inputs": {
+      "text": "Advertising concept background only. Cinematic atmosphere and lighting, pleasing composition, strong depth and layering, coherent color palette, subtle textures and gradients, lots of negative space for copy, clean minimal scene, wide shot, no dominant subject, no focal object, professional ad backdrop, high quality.\n",
+      "clip": [
+        "43",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Positive Prompt"
+    }
+  },
+  "40": {
+    "inputs": {
+      "text": "main subject, hero object, product in center, person, face, hands, character, animal, readable text, letters, logo, watermark, clutter, busy patterns, chaotic details, lowres, noise, artifacts, jpeg artifacts, banding, posterization, tiling, repeating patterns, moiré, oversaturated, ugly color grading, flat lighting.",
+      "clip": [
+        "43",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Negative Prompt"
+    }
+  },
+  "41": {
+    "inputs": {
+      "clip_name": "t5xxl_fp16.safetensors",
+      "type": "sd3",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "42": {
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "clip_g.safetensors",
+      "type": "sd3",
+      "device": "default"
+    },
+    "class_type": "DualCLIPLoader",
+    "_meta": {
+      "title": "DualCLIPLoader"
+    }
+  },
+  "43": {
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "clip_g.safetensors",
+      "clip_name3": "t5xxl_fp8.safetensors"
+    },
+    "class_type": "TripleCLIPLoader",
+    "_meta": {
+      "title": "TripleCLIPLoader"
+    }
+  },
+  "53": {
+    "inputs": {
+      "width": 1024,
+      "height": 576,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "EmptySD3LatentImage"
+    }
+  },
+  "54": {
+    "inputs": {
+      "model_name": "2x-sudo-RealESRGAN.pth"
+    },
+    "class_type": "UpscaleModelLoader",
+    "_meta": {
+      "title": "Load Upscale Model"
+    }
+  },
+  "55": {
+    "inputs": {
+      "upscale_model": [
+        "54",
+        0
+      ],
+      "image": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "ImageUpscaleWithModel",
+    "_meta": {
+      "title": "Upscale Image (using Model)"
+    }
+  },
+  "56": {
     "inputs": {
       "resize_type": "scale dimensions",
       "resize_type.width": 1920,
@@ -137,7 +171,7 @@
       "resize_type.crop": "center",
       "scale_method": "lanczos",
       "input": [
-        "7",
+        "55",
         0
       ]
     },
