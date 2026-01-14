@@ -7,10 +7,18 @@ import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useJob } from "@/hooks/useJob";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { buildUrl } from "@/lib/utils";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { buildUrl, cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Palette } from "lucide-react";
 import type { PromptStyle } from "@/contracts/jobs-contract";
 import { PROMPT_STYLES } from "@/lib/constants";
+import HashLoader from "@/components/shared/HashLoader";
 
 export const App = () => {
   const [prompt, setPrompt] = useState("");
@@ -41,126 +49,134 @@ export const App = () => {
 
   return (
     <div className="min-h-screen min-w-full bg-linear-to-br from-background via-background to-secondary/20">
-      <div className="container mx-auto px-4 py-8 md:py-12 lg:py-16">
+      <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8 md:py-12 lg:py-16">
         <Card className="py-0 my-0 shadow-2xl border-border/50 overflow-hidden">
-          <CardContent className="p-4 md:p-8  space-y-6 md:space-y-8">
-            <div className="space-y-3">
+          <CardContent className="p-3 sm:p-4 md:p-8 space-y-4 sm:space-y-6 md:space-y-8">
+            <div className="space-y-2 sm:space-y-3">
               <div className="flex items-center justify-between">
-                <Label className="text-base md:text-lg font-semibold flex items-center gap-2">
-                  <ImageIcon className="w-5 h-5" />
+                <Label className="text-sm sm:text-base md:text-lg font-semibold flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                   Пример результата
                 </Label>
               </div>
-              <div className="relative group rounded-2xl overflow-hidden border-2 border-border/50">
-                <div className="w-full flex justify-center items-center h-30 sm:min-h-50 md:min-h-70 lg:min-h-100  xl:min-h-120 2xl:min-h-110 ">
+              <div className="relative group rounded-xl sm:rounded-2xl overflow-hidden border-2 border-border/50">
+                <div
+                  className={cn(
+                    "w-full flex justify-center items-center",
+                    imgUrl && !isLoading
+                      ? ""
+                      : "min-h-[200px] sm:min-h-[300px] md:min-h-[400px] lg:min-h-[500px] xl:min-h-[550px]",
+                    isLoading && "animate-pulse-blur"
+                  )}
+                >
                   {isLoading ? (
-                    <div className="flex items-center gap-4 text-lg lg:text-2xl">
-                      <Spinner className="h-12 w-12" />
-                      <p>Генерация изображения</p>
-                    </div>
+                    <HashLoader size={80} />
                   ) : imgUrl ? (
                     <img
-                      className="w-full h-auto aspect-video"
+                      className="w-full h-auto object-contain"
                       src={buildUrl(imgUrl)}
                       alt="Пример сгенерированного изображения"
                     />
                   ) : (
-                    <p className="text-lg lg:text-2xl ">
+                    <p className="text-base sm:text-lg lg:text-2xl text-center px-4">
                       Здесь будет ваша картинка
                     </p>
                   )}
                 </div>
 
                 {imgUrl && (
-                  <div className="flex absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 gap-2">
+                  <div className="flex absolute bottom-2 right-2 sm:bottom-4 sm:right-4 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-300 gap-1 sm:gap-2">
                     <Button
                       onClick={() => setIsOpenDialog(true)}
-                      className="cursor-pointer"
+                      className="cursor-pointer text-xs sm:text-sm"
                       variant="secondary"
                       size="sm"
                     >
-                      <Eye className="w-4 h-4" />
-                      Предпросмотр
+                      <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
+                      <span className="hidden xs:inline">Предпросмотр</span>
                     </Button>
                     <Button
-                      className="cursor-pointer"
+                      className="cursor-pointer text-xs sm:text-sm"
                       variant="secondary"
                       size="sm"
                       onClick={handleDownload}
                     >
-                      <Download className="w-4 h-4" />
-                      Скачать
+                      <Download className="w-3 h-3 sm:w-4 sm:h-4" />
+                      <span className="hidden xs:inline">Скачать</span>
                     </Button>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="space-y-6 md:space-y-8">
-              <div className="grid gap-4 md:gap-6">
-                <div className="flex justify-between gap-5 w-full">
-                  <div className="space-y-2 w-full">
-                    {" "}
+            <div className="space-y-4 sm:space-y-6 md:space-y-8">
+              <div className="grid gap-3 sm:gap-4 md:gap-6">
+                <div className="flex flex-col lg:flex-row justify-between gap-4 lg:gap-6 w-full">
+                  <div className="space-y-2 w-full lg:flex-1">
                     <Label
                       htmlFor="description"
-                      className="text-base md:text-lg font-semibold"
+                      className="text-sm sm:text-base md:text-lg font-semibold"
                     >
                       Описание для генерации
                     </Label>
                     <Textarea
                       id="description"
                       placeholder="Опишите детали изображения, стиль, цвета, настроение..."
-                      className="min-h-30 md:min-h-37.5 text-base resize-none"
+                      className="min-h-[100px] sm:min-h-[120px] md:min-h-[150px] text-sm sm:text-base resize-none"
                       value={prompt}
                       onChange={(e) => setPrompt(e.target.value)}
                     />
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
                       Чем детальнее описание, тем лучше результат
                     </p>
                   </div>
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2 w-full lg:w-auto">
                     <Label
-                      htmlFor="description"
-                      className="text-base md:text-lg font-semibold"
+                      htmlFor="style"
+                      className="text-sm sm:text-base md:text-lg font-semibold flex items-center gap-2"
                     >
-                      Натройки
-                    </Label>
-                    <Label htmlFor="description" className="text-base">
+                      <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
                       Стиль
                     </Label>
-                    <RadioGroup
-                      onValueChange={(val) =>
-                        setPromptStyle(val as PromptStyle)
-                      }
-                      className="h-fit"
-                      defaultValue={PROMPT_STYLES.concept}
+                    <Select
+
+                      value={promptStyle}
+                      onValueChange={(val) => setPromptStyle(val as PromptStyle)}
                     >
-                      {Object.entries(PROMPT_STYLES).map(([key, value]) => (
-                        <div className="flex items-center gap-3">
-                          <RadioGroupItem value={key} id={key} />
-                          <Label htmlFor={key}>{value}</Label>
-                        </div>
-                      ))}
-                    </RadioGroup>
+                      <SelectTrigger className="w-full lg:w-[220px] h-10 sm:h-11 text-sm sm:text-base">
+                        <SelectValue placeholder="Выберите стиль" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(PROMPT_STYLES).map(([key, value]) => (
+                          <SelectItem
+                            key={key}
+                            value={key}
+                            className="text-sm sm:text-base py-2.5 cursor-pointer"
+                          >
+                            {value}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
                 <Button
                   onClick={handleGenerate}
                   disabled={isLoading || !prompt.trim()}
-                  className=" lg:px-8 lg:py-6 lg:text-lg font-semibold gap-3 transition-all hover:scale-105"
+                  className="w-full sm:w-auto px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-6 text-sm sm:text-base lg:text-lg font-semibold gap-2 sm:gap-3 transition-all hover:scale-105"
                   size="default"
                 >
                   {isLoading ? (
                     <>
-                      <Spinner />
+                      <Spinner className="w-4 h-4 sm:w-5 sm:h-5" />
                       Генерация...
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-5 h-5" />
+                      <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
                       Сгенерировать изображение
                     </>
                   )}
@@ -177,9 +193,9 @@ export const App = () => {
           modal={false}
           onOpenChange={setIsOpenDialog}
         >
-          <DialogContent className="min-w-[80vw] min-h-auto">
+          <DialogContent className="w-[95vw] sm:w-[90vw] md:min-w-[80vw] max-w-[95vw] min-h-auto p-2 sm:p-4">
             <img
-              className="w-full h-auto aspect-video"
+              className="w-full h-auto aspect-video object-contain"
               src={buildUrl(imgUrl)}
               alt=""
             />

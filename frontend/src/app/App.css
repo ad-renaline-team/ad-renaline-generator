@@ -178,7 +178,63 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@keyframes pulse-blur {
+
+  0%,
+  100% {
+    backdrop-filter: blur(0px);
+    background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 50%, var(--secondary) 100%);
+    background-size: 200% 200%;
+    background-position: 0% 50%;
+    opacity: 0.6;
+  }
+
+  50% {
+    backdrop-filter: blur(8px);
+    background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 50%, var(--secondary) 100%);
+    background-size: 200% 200%;
+    background-position: 100% 50%;
+    opacity: 0.9;
+  }
+}
+
+.animate-pulse-blur {
+  animation: pulse-blur 2s ease-in-out infinite;
+  position: relative;
+}
+
+.animate-pulse-blur::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,
+      var(--primary) 0%,
+      transparent 40%,
+      transparent 60%,
+      var(--primary) 100%);
+  background-size: 300% 300%;
+  animation: shimmer 2s ease-in-out infinite;
+  opacity: 0.15;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 100%;
+  }
+
+  50% {
+    background-position: 0% 0%;
+  }
+
+  100% {
+    background-position: 100% 100%;
   }
 }
