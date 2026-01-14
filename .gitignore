@@ -13,6 +13,14 @@ configs/workflows/comfy/params/*.json
 !configs/workflows/comfy/generated/.gitkeep
 !configs/workflows/comfy/params/.gitkeep
 
+backend/workflows/comfy/generated/*.json
+backend/workflows/comfy/params/*.json
+!backend/workflows/comfy/generated/.gitkeep
+!backend/workflows/comfy/params/.gitkeep
+
+backend/data/output/*.png
+!backend/data/output/.gitkeep
+
 ############################################
 # Backend-only local Python artifacts
 # (applies only inside backend/)

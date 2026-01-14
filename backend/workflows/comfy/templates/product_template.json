@@ -1,87 +1,47 @@
 {
   "3": {
     "inputs": {
-      "seed": [
-        "14",
-        0
-      ],
-      "steps": 8,
-      "cfg": 1.8,
-      "sampler_name": "euler_ancestral",
-      "scheduler": "normal",
+      "seed": 874202664319322,
+      "steps": 30,
+      "cfg": 5.45,
+      "sampler_name": "euler",
+      "scheduler": "sgm_uniform",
       "denoise": 1,
       "model": [
         "4",
         0
       ],
       "positive": [
-        "6",
+        "16",
         0
       ],
       "negative": [
-        "7",
+        "40",
         0
       ],
       "latent_image": [
-        "5",
+        "53",
         0
       ]
     },
     "class_type": "KSampler",
     "_meta": {
-      "title": "KSampler 1"
+      "title": "KSampler"
     }
   },
   "4": {
     "inputs": {
-      "ckpt_name": "sdxlLightning_8Steps.safetensors"
+      "ckpt_name": "sd3.5_large_fp8_scaled.safetensors"
     },
     "class_type": "CheckpointLoaderSimple",
     "_meta": {
       "title": "Load Checkpoint"
     }
   },
-  "5": {
-    "inputs": {
-      "width": 1024,
-      "height": 576,
-      "batch_size": 1
-    },
-    "class_type": "EmptyLatentImage",
-    "_meta": {
-      "title": "Empty Latent Image"
-    }
-  },
-  "6": {
-    "inputs": {
-      "text": "premium commercial product shot, single object, clean minimal background with gentle gradient, soft key light and rim light, crisp edges, realistic reflections, high detail, subtle shadow on surface, shallow depth of field, professional advertising photography, color-balanced, no clutter\n",
-      "clip": [
-        "4",
-        1
-      ]
-    },
-    "class_type": "CLIPTextEncode",
-    "_meta": {
-      "title": "CLIP Text Encode (Prompt)"
-    }
-  },
-  "7": {
-    "inputs": {
-      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened,\nout of focus, motion blur, low contrast, underexposed, overexposed,\nbad perspective, warped object, distorted geometry, deformed object, melted, broken shape,\nmultiple products, duplicate objects, clutter, messy background, busy background, distracting background,\ntext, watermark, logo, label text, caption, signature, barcode, QR code,\ncartoon, anime, illustration, cgi\n",
-      "clip": [
-        "4",
-        1
-      ]
-    },
-    "class_type": "CLIPTextEncode",
-    "_meta": {
-      "title": "CLIP Text Encode (Negative)"
-    }
-  },
   "8": {
     "inputs": {
       "samples": [
-        "13",
+        "3",
         0
       ],
       "vae": [
@@ -98,7 +58,7 @@
     "inputs": {
       "filename_prefix": "ComfyUI",
       "images": [
-        "8",
+        "56",
         0
       ]
     },
@@ -107,60 +67,117 @@
       "title": "Save Image"
     }
   },
-  "12": {
+  "16": {
     "inputs": {
-      "upscale_method": "bilinear",
-      "scale_by": 1.87,
-      "samples": [
-        "3",
+      "text": "High-end commercial product photography. One single hero product, centered and clearly readable. Clean minimal studio setup, uncluttered background, soft diffused key light (softbox), gentle natural shadow on surface, realistic materials and textures, accurate reflections, sharp focus on the product, subtle depth of field, neutral color grading, premium advertising look, high detail.\n",
+      "clip": [
+        "43",
         0
       ]
     },
-    "class_type": "LatentUpscaleBy",
+    "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "Upscale Latent By"
+      "title": "Positive Prompt"
     }
   },
-  "13": {
+  "40": {
     "inputs": {
-      "seed": [
-        "14",
-        0
-      ],
-      "steps": 6,
-      "cfg": 1.4,
-      "sampler_name": "euler_ancestral",
-      "scheduler": "normal",
-      "denoise": 0.22,
-      "model": [
-        "4",
-        0
-      ],
-      "positive": [
-        "6",
-        0
-      ],
-      "negative": [
-        "7",
-        0
-      ],
-      "latent_image": [
-        "12",
+      "text": "cluttered background, busy scene, multiple main objects, distracting props, messy composition, extreme wide-angle distortion, tilted horizon, harsh hard shadows, blown highlights, underexposed, low detail, blur, motion blur, noise, artifacts, jpeg artifacts, watermark, text, logo, brand name, readable labels, distorted geometry, melted object, duplicate parts, weird reflections, oversaturated, cartoon, illustration, anime, 3d render, CGI.",
+      "clip": [
+        "43",
         0
       ]
     },
-    "class_type": "KSampler",
+    "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "KSampler 2"
+      "title": "Negative Prompt"
     }
   },
-  "14": {
+  "41": {
     "inputs": {
-      "value": 52023793818127
+      "clip_name": "t5xxl_fp16.safetensors",
+      "type": "sd3",
+      "device": "default"
     },
-    "class_type": "PrimitiveInt",
+    "class_type": "CLIPLoader",
     "_meta": {
-      "title": "Int"
+      "title": "Load CLIP"
+    }
+  },
+  "42": {
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "clip_g.safetensors",
+      "type": "sd3",
+      "device": "default"
+    },
+    "class_type": "DualCLIPLoader",
+    "_meta": {
+      "title": "DualCLIPLoader"
+    }
+  },
+  "43": {
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "clip_g.safetensors",
+      "clip_name3": "t5xxl_fp8.safetensors"
+    },
+    "class_type": "TripleCLIPLoader",
+    "_meta": {
+      "title": "TripleCLIPLoader"
+    }
+  },
+  "53": {
+    "inputs": {
+      "width": 1024,
+      "height": 576,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "EmptySD3LatentImage"
+    }
+  },
+  "54": {
+    "inputs": {
+      "model_name": "2x-sudo-RealESRGAN.pth"
+    },
+    "class_type": "UpscaleModelLoader",
+    "_meta": {
+      "title": "Load Upscale Model"
+    }
+  },
+  "55": {
+    "inputs": {
+      "upscale_model": [
+        "54",
+        0
+      ],
+      "image": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "ImageUpscaleWithModel",
+    "_meta": {
+      "title": "Upscale Image (using Model)"
+    }
+  },
+  "56": {
+    "inputs": {
+      "resize_type": "scale dimensions",
+      "resize_type.width": 1920,
+      "resize_type.height": 1080,
+      "resize_type.crop": "center",
+      "scale_method": "lanczos",
+      "input": [
+        "55",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "Resize Image/Mask"
     }
   }
 }
