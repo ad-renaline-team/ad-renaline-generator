@@ -20,7 +20,7 @@ from tenacity import (
     retry_if_exception,
 )
 from typing import List, Dict, Any, Optional
-from backend.app.core.config import settings
+from app.core.config import settings
 
 
 class TokenManager:
