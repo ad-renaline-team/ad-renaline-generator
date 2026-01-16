@@ -1,6 +1,6 @@
 import json
 
-from backend.app.core.config import settings
+from app.core.config import settings
 from .client import ModelProvider
 from .functions import DECOMPOSER_FUNCTION, COPYWRITER_FUNCTION
 from .schemas import DecomposerResult, CopywriterResult
