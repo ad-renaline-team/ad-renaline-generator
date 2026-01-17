@@ -5,3 +5,9 @@ celery
 python-multipart
 flower
 redis
+pydantic
+pydantic-settings
+openai
+tenacity
+httpx
+jinja2

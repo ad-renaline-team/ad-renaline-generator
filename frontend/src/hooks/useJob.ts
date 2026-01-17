@@ -8,13 +8,14 @@ export const useJob = () => {
     const [error, setError] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(false)
 
+
     const generateImage = async (data: CreateJobReq) => {
         setIsLoading(true)
         setError(null)
         setStatus("generating")
 
         try {
-            const createTask = await jobsService.createJob(data)
+            const createTask = imgUrl ? await jobsService.retryJob(data) : await jobsService.createJob(data)
 
             const pollJobStatus = async (jobId: string, maxAttempts = 180): Promise<GetJobStatusRes> => {
                 return new Promise((resolve, reject) => {

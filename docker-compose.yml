@@ -64,7 +64,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        REQUIREMENTS: requirements.ml.txt
+        REQUIREMENTS: requirements.api.txt
     volumes:
       - ./backend:/backend
       - media-data:/data
