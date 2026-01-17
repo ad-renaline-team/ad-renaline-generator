@@ -11,3 +11,4 @@ openai
 tenacity
 httpx
 jinja2
+pillow
