@@ -65,7 +65,7 @@ export const App = () => {
                     "w-full flex justify-center items-center",
                     imgUrl && !isLoading
                       ? ""
-                      : "min-h-[200px] sm:min-h-[300px] md:min-h-[400px] lg:min-h-[500px] xl:min-h-[550px]",
+                      : "min-h-50 sm:min-h-75 md:min-h-100 lg:min-h-125 xl:min-h-137.5",
                     isLoading && "animate-pulse-blur"
                   )}
                 >
@@ -122,7 +122,7 @@ export const App = () => {
                     <Textarea
                       id="description"
                       placeholder="Опишите детали изображения, стиль, цвета, настроение..."
-                      className="min-h-[100px] sm:min-h-[120px] md:min-h-[150px] text-sm sm:text-base resize-none"
+                      className="min-h-25 sm:min-h-30 md:min-h-37.5 text-sm sm:text-base resize-none"
                       value={prompt}
                       onChange={(e) => setPrompt(e.target.value)}
                     />
@@ -139,11 +139,12 @@ export const App = () => {
                       Стиль
                     </Label>
                     <Select
-
                       value={promptStyle}
-                      onValueChange={(val) => setPromptStyle(val as PromptStyle)}
+                      onValueChange={(val) =>
+                        setPromptStyle(val as PromptStyle)
+                      }
                     >
-                      <SelectTrigger className="w-full lg:w-[220px] h-10 sm:h-11 text-sm sm:text-base">
+                      <SelectTrigger className="w-full lg:w-55 h-10 sm:h-11 text-sm sm:text-base">
                         <SelectValue placeholder="Выберите стиль" />
                       </SelectTrigger>
                       <SelectContent>
@@ -173,6 +174,11 @@ export const App = () => {
                     <>
                       <Spinner className="w-4 h-4 sm:w-5 sm:h-5" />
                       Генерация...
+                    </>
+                  ) : imgUrl ? (
+                    <>
+                      <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
+                      Улучшить изображение
                     </>
                   ) : (
                     <>
