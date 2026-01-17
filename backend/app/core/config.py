@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
     # Directory where ComfyUI saves output images (mounted/accessible to backend)
     OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data/output"))
+    REDIS_URL: str = Field(default="redis://redis:6379/0")
 
     model_config = SettingsConfigDict(
         env_file=".env",
