@@ -54,7 +54,7 @@ def generate_ad_image(self, prompt: str, style: str, session_id: str, **kwargs):
 
     t = TextLayoutService()
     t.apply_text(
-        image_path=str(out_path)
+        image_path=str(out_path),
         text_title=copywrited.text_title,
         text_subtitle=copywrited.text_subtitle,
         text_body=copywrited.text_body,
