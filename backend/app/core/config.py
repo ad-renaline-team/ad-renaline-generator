@@ -1,31 +1,34 @@
-from __future__ import annotations
-
 from pathlib import Path
-
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 APP_ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    GIGACHAT_CREDENTIALS: str = Field(description="Authentication key for GigaChat API", default="")
-    GIGACHAT_SCOPE: str = Field(default="GIGACHAT_API_PERS")
-    GIGACHAT_MODEL: str = Field(default="GigaChat-2-Pro")
-    GIGACHAT_MODELS_ORDER: list[str] = Field(default=["GigaChat-2-Max", "GigaChat-2-Pro", "GigaChat-2"])
-    GIGACHAT_AUTH_URL: str = Field(default="https://ngw.devices.sberbank.ru:9443/api/v2/oauth")
-    GIGACHAT_BASE_URL: str = Field(default="https://gigachat.devices.sberbank.ru/api/v1")
+    """Application settings loaded from environment variables or configured by default values.
 
-    DECOMPOSER_SESSION_ID: str = Field(default="decomposer")
-
-    RUSSIAN_CERT_PATH: str = Field(default=str(APP_ROOT / "certs" / "russian_trusted_root_ca_pem.crt"))
+    Attributes:
+        YANDEX_API_KEY: API key for Yandex Cloud.
+        YANDEX_FOLDER_ID: Yandex Cloud folder ID.
+        YANDEX_BASE_URL: Base URL for Yandex GPT API.
+        YANDEX_MODEL: Model name to use.
+        LOGS_DIR: Path to directory for log files.
+        WORKFLOW_TEMPLATES_DIR: Path to directory with ComfyUI workflow templates.
+        GENERATED_WORKFLOWS_DIR: Path to directory for generated workflows.
+        OUTPUT_IMAGES_DIR: Path to directory where ComfyUI saves output images.
+    """
+    YANDEX_API_KEY: str = Field(description="API key for Yandex Cloud")
+    YANDEX_FOLDER_ID: str = Field(description="Yandex Cloud folder ID")
+    YANDEX_BASE_URL: str = Field(default="https://llm.api.cloud.yandex.net/v1")
+    YANDEX_MODEL: str = Field(default="yandexgpt/rc")
 
     LOGS_DIR: Path = Field(default=Path("logs"))
 
     WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("workflows/comfy/templates"))
     GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("workflows/comfy/generated"))
 
-    # Directory where ComfyUI saves output images (mounted/accessible to backend)
     OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data/output"))
     REDIS_URL: str = Field(default="redis://redis:6379/0")
 
