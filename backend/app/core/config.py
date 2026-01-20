@@ -18,6 +18,7 @@ class Settings(BaseSettings):
         WORKFLOW_TEMPLATES_DIR: Path to directory with ComfyUI workflow templates.
         GENERATED_WORKFLOWS_DIR: Path to directory for generated workflows.
         OUTPUT_IMAGES_DIR: Path to directory where ComfyUI saves output images.
+        FONTS_FOLDER: Path to directory with fonts for layout service.
     """
     YANDEX_API_KEY: str = Field(description="API key for Yandex Cloud")
     YANDEX_FOLDER_ID: str = Field(description="Yandex Cloud folder ID")
@@ -30,6 +31,7 @@ class Settings(BaseSettings):
     GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("workflows/comfy/generated"))
 
     OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data/output"))
+    FONTS_FOLDER: Path = Field(default=Path("fonts/"))
     REDIS_URL: str = Field(default="redis://redis:6379/0")
 
     model_config = SettingsConfigDict(

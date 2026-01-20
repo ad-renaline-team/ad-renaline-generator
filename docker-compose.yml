@@ -11,7 +11,7 @@ services:
     environment:
       PYTHONPATH: /backend
       CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
-      CELERY_RESULT_BACKEND: rpc://
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       rabbitmq:
         condition: service_healthy

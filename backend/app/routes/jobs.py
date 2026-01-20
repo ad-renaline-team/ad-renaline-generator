@@ -1,17 +1,18 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Header
 
 from app.schemas.job import Job
 from app.services.default.tasks import generate_ad_image
+from app.core.celery_app import celery_app
 from app.core.redis_client import get_redis
 
 router = APIRouter(prefix="/jobs")
 
 
 @router.post("/create")
-async def create_job(job: Job, uid: str, retry: bool = False):
+async def create_job(job: Job, uid: str = Header(..., description="session uid"), retry: bool = False):
     redis = get_redis()
     history_key = f"llm_history:{uid}"
     history: list[str] = []
@@ -40,7 +41,18 @@ async def create_job(job: Job, uid: str, retry: bool = False):
 
 @router.get("/jobs/{job_id}/status")
 def job_status(job_id: str):
-    image_path = Path("/data/output") / f"{job_id}.png"
-    if image_path.exists():
-        return {"status": "done", "image_url": f"/media/output/{job_id}.png"}
-    return {"status": "generating", "message": "generating"}
+    result = celery_app.AsyncResult(job_id)
+    state = result.state
+
+    if state == "SUCCESS":
+        payload = result.result or {}
+        image_path = payload.get("image_path")
+        if image_path:
+            image_url = image_path.replace("/data", "/media")
+            return {"status": "done", "image_url": image_url}
+        return {"status": "done", "message": "completed without image path"}
+
+    if state in {"FAILURE", "REVOKED"}:
+        return {"status": "failed", "message": str(result.result)}
+
+    return {"status": "generating", "message": state.lower()}
