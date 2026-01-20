@@ -1,0 +1,218 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Iterable, Tuple
+
+from PIL import Image, ImageDraw, ImageFont
+
+
+class TextLayoutService:
+    def __init__(
+        self,
+        font_path: str | None = None,
+        fonts_folder: str | Path | None = None,
+    ) -> None:
+        self.font_path = font_path
+        self.fonts_folder = Path(fonts_folder) if fonts_folder else None
+
+    def apply_text(
+        self,
+        image_path: str,
+        text_title: str,
+        text_subtitle: str,
+        text_body: str,
+        text_position: str | None = None,
+        output_path: str | None = None,
+    ) -> str:
+        base_image = Image.open(image_path)
+        output_format = base_image.format
+        image = base_image.convert("RGBA")
+        draw = ImageDraw.Draw(image)
+
+        width, height = image.size
+        scale = min(width / 1920, height / 1080)
+        title_font, title_size = self._load_font(max(32, int(88 * scale)), bold=True)
+        subtitle_font, subtitle_size = self._load_font(max(22, int(48 * scale)), bold=False)
+        body_font, body_size = self._load_font(max(18, int(36 * scale)), bold=False)
+
+        sections = [
+            (text_title, title_font, title_size),
+            (text_subtitle, subtitle_font, subtitle_size),
+            (text_body, body_font, body_size),
+        ]
+        sections = [(t, f, s) for t, f, s in sections if t and t.strip()]
+        if not sections:
+            raise ValueError("at least one text section must be provided")
+
+        max_text_width = int(width * 0.7)
+        layout_lines, block_width, block_height = self._build_layout(
+            draw=draw,
+            sections=sections,
+            max_width=max_text_width,
+        )
+
+        vert_align, horiz_align = self._parse_position(text_position)
+        padding = int(min(width, height) * 0.06)
+        block_x = self._aligned_position(width, block_width, padding, horiz_align)
+        block_y = self._aligned_position(height, block_height, padding, vert_align)
+
+        bg_pad = int(max(12, min(width, height) * 0.015))
+        bg_left = max(0, block_x - bg_pad)
+        bg_top = max(0, block_y - bg_pad)
+        bg_right = min(width, block_x + block_width + bg_pad)
+        bg_bottom = min(height, block_y + block_height + bg_pad)
+        draw.rectangle(
+            (bg_left, bg_top, bg_right, bg_bottom),
+            fill=(0, 0, 0, 120),
+        )
+
+        stroke_width = max(2, int(4 * scale))
+        cursor_y = block_y
+        for line_text, font, line_width, line_height, line_gap in layout_lines:
+            if horiz_align == "center":
+                cursor_x = block_x + (block_width - line_width) / 2
+            elif horiz_align == "right":
+                cursor_x = block_x + (block_width - line_width)
+            else:
+                cursor_x = block_x
+
+            draw.text(
+                (cursor_x, cursor_y),
+                line_text,
+                font=font,
+                fill=(255, 255, 255, 255),
+                stroke_width=stroke_width,
+                stroke_fill=(0, 0, 0, 220),
+            )
+            cursor_y += line_height + line_gap
+
+        out_path = self._resolve_output_path(image_path, output_path)
+        if out_path.suffix.lower() in {".jpg", ".jpeg"}:
+            image = image.convert("RGB")
+        image.save(out_path, format=output_format)
+        return str(out_path)
+
+    def _resolve_output_path(self, image_path: str, output_path: str | None) -> Path:
+        if output_path:
+            return Path(output_path)
+        path = Path(image_path)
+        return path.with_name(f"{path.stem}_layout{path.suffix}")
+
+    def _load_font(self, size: int, bold: bool) -> Tuple[ImageFont.ImageFont, int]:
+        size = max(size, 12)
+        if self.font_path:
+            try:
+                return ImageFont.truetype(self.font_path, size=size), size
+            except OSError:
+                pass
+
+        candidates = []
+        if bold:
+            candidates.append("Montserrat-VariableFont_wght.ttf")
+            candidates.append("Montserrat-Bold.ttf")
+            candidates.append("DejaVuSans-Bold.ttf")
+        candidates.append("Montserrat-VariableFont_wght.ttf")
+        candidates.append("Montserrat-Regular.ttf")
+        candidates.append("DejaVuSans.ttf")
+        for candidate in candidates:
+            try:
+                if self.fonts_folder:
+                    return ImageFont.truetype(self.fonts_folder / candidate, size=size), size
+                return ImageFont.truetype(candidate, size=size), size
+            except OSError:
+                continue
+
+        return ImageFont.load_default(), 12
+
+    def _build_layout(
+        self,
+        draw: ImageDraw.ImageDraw,
+        sections: Iterable[Tuple[str, ImageFont.ImageFont, int]],
+        max_width: int,
+    ) -> Tuple[list[Tuple[str, ImageFont.ImageFont, int, int, int]], int, int]:
+        lines: list[Tuple[str, ImageFont.ImageFont, int, int, int]] = []
+        block_width = 0
+        block_height = 0
+        sections_list = list(sections)
+        for section_index, (text, font, size) in enumerate(sections_list):
+            line_gap = max(int(size * 0.2), 2)
+            section_gap = max(int(size * 0.6), 6)
+            wrapped_lines = self._wrap_text(text, font, max_width, draw)
+            for line_index, line in enumerate(wrapped_lines):
+                line_width, line_height = self._measure_text(draw, line, font)
+                block_width = max(block_width, line_width)
+                lines.append((line, font, line_width, line_height, line_gap))
+                block_height += line_height
+                if line_index < len(wrapped_lines) - 1:
+                    block_height += line_gap
+            if section_index < len(sections_list) - 1:
+                block_height += section_gap
+        return lines, block_width, block_height
+
+    def _wrap_text(
+        self,
+        text: str,
+        font: ImageFont.ImageFont,
+        max_width: int,
+        draw: ImageDraw.ImageDraw,
+    ) -> list[str]:
+        lines: list[str] = []
+        for paragraph in text.splitlines():
+            words = paragraph.split()
+            if not words:
+                lines.append("")
+                continue
+            current_line = words[0]
+            for word in words[1:]:
+                candidate = f"{current_line} {word}"
+                candidate_width, _ = self._measure_text(draw, candidate, font)
+                if candidate_width <= max_width:
+                    current_line = candidate
+                else:
+                    lines.append(current_line)
+                    current_line = word
+            lines.append(current_line)
+        return lines
+
+    def _measure_text(
+        self,
+        draw: ImageDraw.ImageDraw,
+        text: str,
+        font: ImageFont.ImageFont,
+    ) -> Tuple[int, int]:
+        bbox = draw.textbbox((0, 0), text, font=font)
+        return bbox[2] - bbox[0], bbox[3] - bbox[1]
+
+    def _parse_position(self, text_position: str | None) -> Tuple[str, str]:
+        if not text_position:
+            return "center", "center"
+        tokens = text_position.strip().lower().split()
+        vert = None
+        horiz = None
+        for token in tokens:
+            if token in {"top", "up"}:
+                vert = "top"
+            elif token in {"bottom", "down"}:
+                vert = "bottom"
+            elif token in {"center", "middle"} and vert is None:
+                vert = "center"
+            if token in {"left", "right"}:
+                horiz = token
+            elif token in {"center", "middle"} and horiz is None:
+                horiz = "center"
+        return vert or "center", horiz or "center"
+
+    def _aligned_position(
+        self,
+        canvas_size: int,
+        block_size: int,
+        padding: int,
+        align: str,
+    ) -> int:
+        if align == "top" or align == "left":
+            position = padding
+        elif align == "bottom" or align == "right":
+            position = canvas_size - padding - block_size
+        else:
+            position = int((canvas_size - block_size) / 2)
+        return max(padding, min(position, canvas_size - padding - block_size))

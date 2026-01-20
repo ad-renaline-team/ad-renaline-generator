@@ -3,3 +3,5 @@ pydantic-settings
 celery
 flower
 redis
+openai
+json-repair
