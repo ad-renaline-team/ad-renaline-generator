@@ -65,7 +65,7 @@ def generate_ad_image(self, prompt: str, style: str, **kwargs):
         text_title = "Sample Title"
         text_subtitle = "Sample Subtitle"
         text_body = "Sample body text."
-        text_position = "center bottom"
+        text_position = "bottom"
 
     try:
         layout.apply_text(
