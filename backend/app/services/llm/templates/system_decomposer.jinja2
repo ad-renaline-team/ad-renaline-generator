@@ -108,6 +108,7 @@ OVERRIDE MODE (user requests specific aesthetic — cyberpunk, synthwave, VHS, l
 - Gibberish input -> all three fields empty strings
 - Only brand, no visuals -> generic scene + brand in text_prompt
 - Only visuals, no brand -> image fields filled, text_prompt empty
+- Minimal input (only business/product type, no brand or details, e.g. "реклама кофейни", "баннер для пиццерии") -> generic scene + business type in text_prompt (e.g. "кофейня", "пиццерия")
 - User contradicts self -> use last/final statement
 - Position not mentioned -> do NOT add position field
 
@@ -134,6 +135,17 @@ INPUT: "мне нужна реклама для моей пиццерии, на�
   "image_prompt": "cyberpunk aesthetic, neon city, rainy night, wet streets, neon signs reflections, dark urban atmosphere, glowing lights, futuristic vibe",
   "image_negative": "text, letters, words, typography, watermark, daylight, natural, bright, cheerful, rustic, vintage, muted colors",
   "text_prompt": "пиццерия НочнойКусок; работаем до 4 утра; пицца от 499р"
+}
+```
+
+## Minimal input
+```
+INPUT: "реклама кофейни"
+
+{
+  "image_prompt": "high quality, detailed, professional, advertisement composition, copy space, cozy coffee shop interior, coffee cups, warm lighting, wooden furniture, barista atmosphere",
+  "image_negative": "low quality, blurry, ugly, deformed, bad anatomy, extra limbs, disfigured, text, letters, words, typography, watermark",
+  "text_prompt": "кофейня"
 }
 ```
 
