@@ -1,7 +1,9 @@
 import json
+import mimetypes
 from pathlib import Path
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import FileResponse
 
 from app.schemas.job import Job
 from app.services.default.tasks import generate_ad_image
@@ -56,3 +58,22 @@ def job_status(job_id: str):
         return {"status": "failed", "message": str(result.result)}
 
     return {"status": "generating", "message": state.lower()}
+
+
+@router.get("/jobs/{job_id}/download")
+def job_image_download(job_id: str):
+    result = celery_app.AsyncResult(job_id)
+    if result.state != "SUCCESS":
+        raise HTTPException(status_code=404, detail="image not available")
+
+    payload = result.result or {}
+    image_path = payload.get("image_path")
+    if not image_path:
+        raise HTTPException(status_code=404, detail="image not available")
+
+    resolved_path = Path(image_path).resolve()
+    if not resolved_path.is_file():
+        raise HTTPException(status_code=404, detail="image not found")
+
+    media_type, _ = mimetypes.guess_type(str(resolved_path))
+    return FileResponse(path=str(resolved_path), media_type=media_type or "application/octet-stream")
