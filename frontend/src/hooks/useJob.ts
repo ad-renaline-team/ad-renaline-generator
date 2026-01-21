@@ -1,53 +1,85 @@
-import type { CreateJobReq, GeneratingStatus, GetJobStatusRes } from "@/contracts/jobs-contract"
+import type { CreateJobReq, GetJobStatusRes } from "@/contracts/jobs-contract"
 import { jobsService } from "@/sevices/jobs-service"
-import { useState } from "react"
+import { useImageStore } from "@/stores/image-store"
+import { useEffect, useState } from "react"
 
 export const useJob = () => {
-    const [status, setStatus] = useState<GeneratingStatus>("none")
-    const [imgUrl, setImgUrl] = useState<string | null>(null)
+    const {
+        jobId,
+        imgUrl,
+        isLoading,
+        status,
+        setJobId,
+        setImgUrl,
+        setStatus,
+        setIsLoading
+    } = useImageStore(state => state)
     const [error, setError] = useState<string | null>(null)
-    const [isLoading, setIsLoading] = useState(false)
+
+    useEffect(() => {
+        (async () => {
+            if (jobId && status === "generating") {
+                setIsLoading(true)
+
+                try {
+                    const jobResult = await pollJobStatus(jobId)
+                    if (jobResult.image_url) {
+                        setImgUrl(jobResult.image_url)
+                        setStatus("done")
+                    }
+                } catch (error) {
+                    console.error("Error generating image:", error)
+                    setError(error instanceof Error ? error.message : "Unknown error")
+                    setStatus("failed")
+                } finally {
+                    setIsLoading(false)
+                    setJobId(null)
+                }
+            }
+        })()
+    }, [])
 
 
-    const generateImage = async (data: CreateJobReq) => {
+    const pollJobStatus = async (jobId: string, maxAttempts = 180): Promise<GetJobStatusRes> => {
+        return new Promise((resolve, reject) => {
+            let attempts = 0
+
+            const pollInterval = setInterval(async () => {
+                attempts++
+
+                try {
+                    const jobStatus = await jobsService.getJobStatus(jobId)
+                    setStatus(jobStatus.status)
+
+                    if (jobStatus.status === "done" && jobStatus.image_url) {
+                        clearInterval(pollInterval)
+                        resolve(jobStatus)
+                    }
+                    else if (jobStatus.status === "failed") {
+                        clearInterval(pollInterval)
+                        reject(new Error("Job failed"))
+                    }
+                    else if (attempts >= maxAttempts) {
+                        clearInterval(pollInterval)
+                        reject(new Error("Max polling attempts reached"))
+                    }
+                } catch (error) {
+                    clearInterval(pollInterval)
+                    reject(error)
+                }
+            }, 1000)
+        })
+    }
+
+
+    const generateImage = async (data: CreateJobReq, upgrade: boolean) => {
         setIsLoading(true)
         setError(null)
         setStatus("generating")
 
         try {
-            const createTask = imgUrl ? await jobsService.retryJob(data) : await jobsService.createJob(data)
-
-            const pollJobStatus = async (jobId: string, maxAttempts = 180): Promise<GetJobStatusRes> => {
-                return new Promise((resolve, reject) => {
-                    let attempts = 0
-
-                    const pollInterval = setInterval(async () => {
-                        attempts++
-
-                        try {
-                            const jobStatus = await jobsService.getJobStatus(jobId)
-                            setStatus(jobStatus.status)
-
-                            if (jobStatus.status === "done" && jobStatus.image_url) {
-                                clearInterval(pollInterval)
-                                resolve(jobStatus)
-                            }
-                            else if (jobStatus.status === "failed") {
-                                clearInterval(pollInterval)
-                                reject(new Error("Job failed"))
-                            }
-                            else if (attempts >= maxAttempts) {
-                                clearInterval(pollInterval)
-                                reject(new Error("Max polling attempts reached"))
-                            }
-                        } catch (error) {
-                            clearInterval(pollInterval)
-                            reject(error)
-                        }
-                    }, 1000)
-                })
-            }
-
+            const createTask = imgUrl && upgrade ? await jobsService.retryJob(data) : await jobsService.createJob(data)
+            setJobId(createTask.job_id)
             const jobResult = await pollJobStatus(createTask.job_id)
 
             if (jobResult.image_url) {
@@ -61,6 +93,7 @@ export const useJob = () => {
             setStatus("failed")
         } finally {
             setIsLoading(false)
+            setJobId(null)
         }
     }
 
@@ -68,6 +101,7 @@ export const useJob = () => {
         setStatus("none")
         setImgUrl(null)
         setError(null)
+        setJobId(null)
     }
 
     return {

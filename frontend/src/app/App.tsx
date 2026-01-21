@@ -19,6 +19,8 @@ import { Palette } from "lucide-react";
 import type { PromptStyle } from "@/contracts/jobs-contract";
 import { PROMPT_STYLES } from "@/lib/constants";
 import HashLoader from "@/components/shared/HashLoader";
+import { GenerateButton } from "@/components/shared/GenerateButton";
+import { useFile } from "@/hooks/useFile";
 
 export const App = () => {
   const [prompt, setPrompt] = useState("");
@@ -26,25 +28,17 @@ export const App = () => {
   const [promptStyle, setPromptStyle] = useState<PromptStyle>("concept");
 
   const { imgUrl, generateImage, isLoading } = useJob();
+  const { downloadImage } = useFile();
 
-  const handleGenerate = async () => {
-    await generateImage({
-      lang: "Русский",
-      prompt: prompt,
-      style: promptStyle,
-    });
-  };
-
-  const handleDownload = () => {
-    // if (!imgUrl) return;
-    // const link = document.createElement("a");
-    // link.href = imgUrl;
-    // const fileName =
-    //   imgUrl.split("/").pop() || `generated-image-${Date.now()}.jpg`;
-    // link.download = fileName;
-    // document.body.appendChild(link);
-    // link.click();
-    // document.body.removeChild(link);
+  const handleGenerate = async ({ upgrade }: { upgrade: boolean }) => {
+    await generateImage(
+      {
+        lang: "Русский",
+        prompt: prompt,
+        style: promptStyle,
+      },
+      upgrade,
+    );
   };
 
   return (
@@ -66,7 +60,7 @@ export const App = () => {
                     imgUrl && !isLoading
                       ? ""
                       : "min-h-50 sm:min-h-75 md:min-h-100 lg:min-h-125 xl:min-h-137.5",
-                    isLoading && "animate-pulse-blur"
+                    isLoading && "animate-pulse-blur",
                   )}
                 >
                   {isLoading ? (
@@ -99,7 +93,7 @@ export const App = () => {
                       className="cursor-pointer text-xs sm:text-sm"
                       variant="secondary"
                       size="sm"
-                      onClick={handleDownload}
+                      onClick={() => downloadImage(imgUrl)}
                     >
                       <Download className="w-3 h-3 sm:w-4 sm:h-4" />
                       <span className="hidden xs:inline">Скачать</span>
@@ -164,29 +158,37 @@ export const App = () => {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
-                <Button
-                  onClick={handleGenerate}
-                  disabled={isLoading || !prompt.trim()}
-                  className="w-full sm:w-auto px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-6 text-sm sm:text-base lg:text-lg font-semibold gap-2 sm:gap-3 transition-all hover:scale-105"
-                  size="default"
-                >
-                  {isLoading ? (
-                    <>
-                      <Spinner className="w-4 h-4 sm:w-5 sm:h-5" />
-                      Генерация...
-                    </>
-                  ) : imgUrl ? (
-                    <>
+                {isLoading ? (
+                  <GenerateButton disabled>
+                    <Spinner className="w-4 h-4 sm:w-5 sm:h-5" />
+                    Генерация...
+                  </GenerateButton>
+                ) : imgUrl ? (
+                  <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center w-full sm:w-auto">
+                    <GenerateButton
+                      disabled={isLoading || !prompt.trim()}
+                      onClick={() => handleGenerate({ upgrade: true })}
+                    >
                       <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
                       Улучшить изображение
-                    </>
-                  ) : (
-                    <>
+                    </GenerateButton>
+                    <GenerateButton
+                      disabled={isLoading || !prompt.trim()}
+                      onClick={() => handleGenerate({ upgrade: false })}
+                    >
                       <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
                       Сгенерировать изображение
-                    </>
-                  )}
-                </Button>
+                    </GenerateButton>
+                  </div>
+                ) : (
+                  <GenerateButton
+                    onClick={() => handleGenerate({ upgrade: false })}
+                    disabled={isLoading || !prompt.trim()}
+                  >
+                    <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
+                    Сгенерировать изображение
+                  </GenerateButton>
+                )}
               </div>
             </div>
           </CardContent>
