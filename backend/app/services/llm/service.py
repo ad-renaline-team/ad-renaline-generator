@@ -1,6 +1,6 @@
 from .client import ModelProvider
-from .schemas import DecomposerResult, CopywriterResult
 from .prompts import PromptManager
+from .schemas import CopywriterResult, DecomposerResult
 
 
 class LLMService:
