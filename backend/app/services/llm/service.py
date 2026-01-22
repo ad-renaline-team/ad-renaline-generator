@@ -1,13 +1,19 @@
+import json
+
 from .client import ModelProvider
 from .prompts import PromptManager
-from .schemas import CopywriterResult, DecomposerResult
+from .schemas import CopywriterResult, DecomposerResult, TranslatorResult
 
 
 class LLMService:
     """Service for LLM-powered banner generation pipeline.
 
-    Provides decomposition of user prompts and copywriting generation
-    using YandexGPT with content-based structured output.
+    Provides decomposition of user prompts, copywriting generation,
+    and translation using YandexGPT with structured output.
+
+    Attributes:
+        _provider: Model provider for API calls.
+        _prompts: Prompt manager for template rendering.
     """
 
     def __init__(self):
@@ -94,3 +100,53 @@ class LLMService:
         messages.append({"role": "assistant", "content": content})
 
         return CopywriterResult.from_content(content), messages
+
+    async def translate(
+        self,
+        copy: CopywriterResult,
+        languages: list[str],
+        temperature: float = 0.3,
+        max_tokens: int = 2048,
+    ) -> TranslatorResult:
+        """Translates advertising copy to target languages.
+
+        Args:
+            copy: Original copywriter result to translate.
+            languages: List of target language codes, max 3 (e.g., ["en", "de", "fr"]).
+            temperature: Sampling temperature (lower = more precise).
+            max_tokens: Maximum tokens for output.
+
+        Returns:
+            TranslatorResult with translations for each requested language.
+
+        Raises:
+            ValueError: If more than 3 languages requested or parse error.
+        """
+        if len(languages) > 3:
+            raise ValueError("Maximum 3 languages allowed")
+
+        if not languages:
+            return TranslatorResult(translations=[])
+
+        user_content = json.dumps(
+            {
+                "text_title": copy.text_title,
+                "text_subtitle": copy.text_subtitle,
+                "text_body": copy.text_body,
+                "languages": languages,
+            },
+            ensure_ascii=False,
+        )
+
+        messages = [
+            {"role": "system", "content": self._prompts.get_translator_prompt()},
+            {"role": "user", "content": user_content},
+        ]
+
+        content = await self._provider.generate(
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
+        return TranslatorResult.from_content(content)
