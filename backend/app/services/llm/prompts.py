@@ -43,3 +43,14 @@ class PromptManager:
     def get_decomposer_prompt(self, **context) -> str:
         """Generates a decomposer system prompt."""
         return self._render("system_decomposer.jinja2", **context)
+
+    def get_translator_prompt(self, **context) -> str:
+        """Generates a translator system prompt.
+
+        Args:
+            **context: Variables to pass to the template.
+
+        Returns:
+            Rendered translator prompt string.
+        """
+        return self._render("system_translator.jinja2", **context)
