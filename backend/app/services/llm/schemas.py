@@ -181,3 +181,65 @@ class CopywriterResult(BaseModel):
             Validated CopywriterResult instance.
         """
         return cls(**_parse_llm_content(content))
+
+
+class TranslationItem(BaseModel):
+    """Single translation result for one language.
+
+    Attributes:
+        language: Target language code (ISO 639-1).
+        text_title: Translated headline.
+        text_subtitle: Translated subheadline.
+        text_body: Translated body copy.
+    """
+
+    language: str
+    text_title: str | None = None
+    text_subtitle: str | None = None
+    text_body: str | None = None
+
+    @field_validator("text_title", "text_subtitle", "text_body", mode="before")
+    @classmethod
+    def clean_string(cls, value):
+        """Cleans LLM artifacts from string fields.
+
+        Args:
+            value: Raw field value from parsed content.
+
+        Returns:
+            Cleaned string or None if empty/invalid.
+        """
+        return _clean_llm_output(value)
+
+
+class TranslatorResult(BaseModel):
+    """Validated result from translator.
+
+    Attributes:
+        translations: List of translations for each target language.
+    """
+
+    translations: list[TranslationItem] = []
+
+    @classmethod
+    def from_content(cls, content: str) -> "TranslatorResult":
+        """Creates instance from raw LLM content.
+
+        Parses JSON response containing translations array and validates
+        each translation item.
+
+        Args:
+            content: Raw content string from model.
+
+        Returns:
+            Validated TranslatorResult instance with parsed translations.
+
+        Raises:
+            ValueError: If content cannot be parsed.
+        """
+        data = _parse_llm_content(content)
+
+        if "translations" in data and isinstance(data["translations"], list):
+            return cls(translations=[TranslationItem(**item) for item in data["translations"]])
+
+        return cls(translations=[])
