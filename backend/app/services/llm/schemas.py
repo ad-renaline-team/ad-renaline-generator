@@ -59,9 +59,9 @@ def _parse_llm_content(content: str) -> dict:
     """Parses LLM content into dict using multiple strategies.
 
     Tries in order:
-    1. Extract and repair JSON object from content
-    2. Repair full text as JSON
-    3. Extract key: "value" pairs via regex
+    1. Full text as JSON
+    2. Extract JSON with balanced braces
+    3. Regex key-value pairs as fallback
 
     Args:
         content: Raw content string from model.
@@ -72,30 +72,23 @@ def _parse_llm_content(content: str) -> dict:
     Raises:
         ValueError: If content cannot be parsed by any strategy.
     """
-    text = content.strip()
-    text = re.sub(r"^```\w*\s*", "", text)
-    text = re.sub(r"\s*```$", "", text)
-    text = text.strip()
+    text = re.sub(r"^```\w*\s*|\s*```$", "", content.strip()).strip()
+    text = re.sub(r"^\w+\s*\(\s*|\s*\)\s*$", "", text)
 
-    text = re.sub(r"^\w+\s*\(\s*", "", text)
-    text = re.sub(r"\s*\)\s*$", "", text)
-
-    match = re.search(r"\{[^{}]*\}", text, re.DOTALL)
-    if match:
-        result = _try_parse_json(match.group())
-        if result:
-            return result
-
-    result = _try_parse_json(text)
-    if result:
+    if result := _try_parse_json(text):
         return result
 
-    result = {}
-    pattern = r'["\']?(\w+)["\']?\s*:\s*"((?:[^"\\]|\\.)*)"'
-    for m in re.finditer(pattern, text):
-        result[m.group(1)] = m.group(2).replace('\\"', '"')
+    if (start := text.find("{")) != -1:
+        depth = 0
+        for end, char in enumerate(text[start:], start):
+            depth += (char == "{") - (char == "}")
+            if depth == 0:
+                if result := _try_parse_json(text[start : end + 1]):
+                    return result
+                break
 
-    if result:
+    pattern = r'["\']?(\w+)["\']?\s*:\s*"((?:[^"\\]|\\.)*)"'
+    if result := {m[1]: m[2].replace('\\"', '"') for m in re.finditer(pattern, text)}:
         return result
 
     raise ValueError(f"Cannot parse content: {text[:200]}")
@@ -240,6 +233,8 @@ class TranslatorResult(BaseModel):
         data = _parse_llm_content(content)
 
         if "translations" in data and isinstance(data["translations"], list):
-            return cls(translations=[TranslationItem(**item) for item in data["translations"]])
+            return cls(
+                translations=[TranslationItem(**item) for item in data["translations"]]
+            )
 
         return cls(translations=[])
