@@ -223,6 +223,21 @@ class ComfyUIClient:
             errors=errors,
         )
 
+    def upload_image(
+        self,
+        file_path: str | Path,
+        subfolder: str = "input",
+        endpoint: str = "upload/image",
+        overwrite: bool = True,
+    ) -> dict[str, Any]:
+        path = Path(file_path)
+        return self._transport.upload_image(
+            file_path=path,
+            subfolder=subfolder,
+            endpoint=endpoint,
+            overwrite=overwrite,
+        )
+
     def _wait_websocket(
         self,
         prompt_id: str,

@@ -15,6 +15,7 @@ from app.core.logger_config import setup_logger
 logger = setup_logger(__name__, prefix="workflow")
 
 VALID_SCENARIOS = {"product", "concept", "person"}
+VALID_MODES = {"text2img", "img2img"}
 
 
 class WorkflowBuilderError(Exception):
@@ -97,7 +98,16 @@ def _find_nodes_by_type(workflow: dict[str, Any], node_type: str) -> list[str]:
     return ids
 
 
-def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path: str) -> Path:
+def build_workflow(
+    scenario: str,
+    prompt: str,
+    negative_prompt: str,
+    output_path: str,
+    mode: str = "text2img",
+    init_image: str | None = None,
+    seed: int | None = None,
+    denoise: float | None = None,
+) -> Path:
     """
     Build a workflow from explicit parameters and a template and save it under:
       configs/workflows/comfy/generated/ (path comes from app.core.config)
@@ -107,6 +117,10 @@ def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path
         prompt: Positive prompt (non-empty)
         negative_prompt: Negative prompt (non-empty)
         output_path: Prefix for SaveImage filename_prefix + used in output workflow filename.
+        mode: text2img | img2img (default: text2img)
+        init_image: Uploaded image reference for img2img (LoadImage input)
+        seed: Optional seed override for KSampler
+        denoise: Optional denoise override for KSampler
 
     Returns:
         Path to saved workflow file.
@@ -114,15 +128,22 @@ def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path
     if not output_path or not isinstance(output_path, str) or not output_path.strip():
         raise ParametersFileError("Parameter 'output_path' cannot be empty")
 
+    if mode not in VALID_MODES:
+        raise ParametersFileError(
+            f"Invalid mode: '{mode}'. Must be one of: {', '.join(sorted(VALID_MODES))}"
+        )
+
     scenario = _validate_inputs(scenario, prompt, negative_prompt)
 
     # templates are stored in WORKFLOW_TEMPLATES_DIR (configs/workflows/comfy/templates)
-    template_path = Path(settings.WORKFLOW_TEMPLATES_DIR) / f"{scenario}_template.json"
+    template_suffix = "_img2img_template.json" if mode == "img2img" else "_template.json"
+    template_path = Path(settings.WORKFLOW_TEMPLATES_DIR) / f"{scenario}{template_suffix}"
     workflow = _load_json_file(template_path, TemplateFileError, f"template file for scenario '{scenario}'")
 
     # Your templates contain 2 KSampler, but both reference the same prompt nodes.
-    # Using the first KSampler is enough; still validate structure.
+    # Using the first KSampler is enough for prompt IDs; still validate structure.
     ksampler_node_id = _find_node_by_type(workflow, "KSampler")
+    ksampler_node_ids = _find_nodes_by_type(workflow, "KSampler")
     save_image_node_ids = _find_nodes_by_type(workflow, "SaveImage")
     if not save_image_node_ids:
         raise TemplateFileError("Node type 'SaveImage' not found in workflow template")
@@ -138,6 +159,21 @@ def build_workflow(scenario: str, prompt: str, negative_prompt: str, output_path
 
     workflow[pos_encoder_id]["inputs"]["text"] = f"{base_pos}, {prompt}".strip().strip(",")
     workflow[neg_encoder_id]["inputs"]["text"] = f"{base_neg}, {negative_prompt}".strip().strip(",")
+
+    if mode == "img2img":
+        if not init_image or not isinstance(init_image, str) or not init_image.strip():
+            raise ParametersFileError("Parameter 'init_image' must be a non-empty string for img2img mode")
+
+        load_image_node_id = _find_node_by_type(workflow, "LoadImage")
+        workflow[load_image_node_id]["inputs"]["image"] = init_image
+
+    if seed is not None or denoise is not None:
+        for ksampler_id in ksampler_node_ids:
+            inputs = workflow[ksampler_id]["inputs"]
+            if seed is not None:
+                inputs["seed"] = int(seed)
+            if denoise is not None:
+                inputs["denoise"] = float(denoise)
 
     # update all SaveImage nodes
     for save_id in save_image_node_ids:
