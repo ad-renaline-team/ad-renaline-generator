@@ -21,6 +21,7 @@ def _try_parse_json(text: str) -> dict | None:
     except (json.JSONDecodeError, ValueError):
         return None
 
+
 def _clean_llm_output(value: str | None) -> str | None:
     """Cleans LLM output from common generation artifacts.
 
@@ -44,7 +45,7 @@ def _clean_llm_output(value: str | None) -> str | None:
     text = re.sub(r'[\}\]\)]["\'\]]*[^\w\s]*(?=\w)', " ", text, flags=re.UNICODE)
     text = re.sub(r'[\}\{\[\]\(\)"\'\`]+\s*$', "", text)
     text = re.sub(r"^[\W_]+", "", text, flags=re.UNICODE)
-    text = re.sub(r'[)}\]\"\'\`_,;:]+([.!?])?$', r"\1", text)
+    text = re.sub(r"[)}\]\"\'\`_,;:]+([.!?])?$", r"\1", text)
     text = re.sub(r"\s{2,}", " ", text)
     text = text.strip()
 
@@ -52,6 +53,7 @@ def _clean_llm_output(value: str | None) -> str | None:
         return None
 
     return text
+
 
 def _parse_llm_content(content: str) -> dict:
     """Parses LLM content into dict using multiple strategies.
@@ -98,6 +100,7 @@ def _parse_llm_content(content: str) -> dict:
 
     raise ValueError(f"Cannot parse content: {text[:200]}")
 
+
 class DecomposerResult(BaseModel):
     """Validated result from decomposer.
 
@@ -136,6 +139,7 @@ class DecomposerResult(BaseModel):
         """
         return cls(**_parse_llm_content(content))
 
+
 class CopywriterResult(BaseModel):
     """Validated result from copywriter.
 
@@ -151,7 +155,9 @@ class CopywriterResult(BaseModel):
     text_body: str | None = None
     text_position: str | None = None
 
-    @field_validator("text_title", "text_subtitle", "text_body", "text_position", mode="before")
+    @field_validator(
+        "text_title", "text_subtitle", "text_body", "text_position", mode="before"
+    )
     @classmethod
     def clean_string(cls, value):
         """Cleans LLM artifacts from string fields.

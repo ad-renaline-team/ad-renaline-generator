@@ -1,6 +1,6 @@
 from .client import ModelProvider
-from .schemas import DecomposerResult, CopywriterResult
 from .prompts import PromptManager
+from .schemas import CopywriterResult, DecomposerResult
 
 
 class LLMService:
@@ -18,27 +18,32 @@ class LLMService:
     async def decompose(
         self,
         user_prompt: str,
+        history: list[dict] | None = None,
         temperature: float = 0.2,
         max_tokens: int = 2048,
-    ) -> DecomposerResult:
+    ) -> tuple[DecomposerResult, list[dict]]:
         """Decomposes user prompt into image and text components.
 
         Args:
             user_prompt: Raw user request for banner generation.
+            history: Previous messages or None for first request.
             temperature: Sampling temperature (lower = more precise).
             max_tokens: Maximum tokens for output.
 
         Returns:
-            Structured decomposition with image_prompt,
-            image_negative, and text_prompt.
+            Tuple of (DecomposerResult, updated messages history).
 
         Raises:
             ValueError: If model response cannot be parsed.
         """
-        messages = [
-            {"role": "system", "content": self._prompts.get_decomposer_prompt()},
-            {"role": "user", "content": user_prompt},
-        ]
+        if history is None:
+            messages = [
+                {"role": "system", "content": self._prompts.get_decomposer_prompt()},
+            ]
+        else:
+            messages = history.copy()
+
+        messages.append({"role": "user", "content": user_prompt})
 
         content = await self._provider.generate(
             messages=messages,
@@ -46,7 +51,9 @@ class LLMService:
             max_tokens=max_tokens,
         )
 
-        return DecomposerResult.from_content(content)
+        messages.append({"role": "assistant", "content": content})
+
+        return DecomposerResult.from_content(content), messages
 
     async def copywrite(
         self,
