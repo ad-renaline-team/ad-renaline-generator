@@ -27,7 +27,7 @@ def generate_ad_image(self, prompt: str, style: str, **kwargs):
     kwargs.setdefault("device", "cpu")
 
     l = LLMService()
-    decomposed = asyncio.run(l.decompose(prompt))
+    decomposed, _ = asyncio.run(l.decompose(prompt))
     image_prompt = decomposed.image_prompt
     image_negative = decomposed.image_negative
     text_prompt = decomposed.text_prompt or ""
