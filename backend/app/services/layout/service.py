@@ -230,6 +230,7 @@ class TextLayoutService:
                 lines.append("")
                 continue
             current_line = words[0]
+            current_line = self._fit_word(current_line, font, max_width, draw, lines)
             for word in words[1:]:
                 candidate = f"{current_line} {word}"
                 candidate_width, _ = self._measure_text(draw, candidate, font)
@@ -237,9 +238,33 @@ class TextLayoutService:
                     current_line = candidate
                 else:
                     lines.append(current_line)
-                    current_line = word
+                    current_line = self._fit_word(word, font, max_width, draw, lines)
             lines.append(current_line)
         return lines
+
+    def _fit_word(
+        self,
+        word: str,
+        font: FreeTypeFont,
+        max_width: int,
+        draw: ImageDraw.ImageDraw,
+        lines: list[str],
+    ) -> str:
+        word_width, _ = self._measure_text(draw, word, font)
+        if word_width <= max_width:
+            return word
+
+        current = ""
+        for char in word:
+            candidate = current + char
+            candidate_width, _ = self._measure_text(draw, candidate, font)
+            if candidate_width <= max_width:
+                current = candidate
+            else:
+                if current:
+                    lines.append(current)
+                current = char
+        return current
 
     def _measure_text(
         self,
