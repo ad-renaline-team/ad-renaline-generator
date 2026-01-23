@@ -2,7 +2,7 @@ import json
 import mimetypes
 from pathlib import Path
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from app.schemas.job import Job
@@ -51,7 +51,8 @@ def job_status(job_id: str):
         image_path = payload.get("image_path")
         if image_path:
             image_url = image_path.replace("/data", "/media")
-            return {"status": "done", "image_url": image_url}
+            image_urls = [image_url] * 3
+            return {"status": "done", "image_url": image_url, "image_urls": image_urls}
         return {"status": "done", "message": "completed without image path"}
 
     if state in {"FAILURE", "REVOKED"}:
@@ -61,13 +62,22 @@ def job_status(job_id: str):
 
 
 @router.get("/jobs/{job_id}/download")
-def job_image_download(job_id: str):
+def job_image_download(job_id: str, image_index: int = Query(0, ge=0)):
     result = celery_app.AsyncResult(job_id)
     if result.state != "SUCCESS":
         raise HTTPException(status_code=404, detail="image not available")
 
     payload = result.result or {}
-    image_path = payload.get("image_path")
+    image_paths = payload.get("image_paths")
+    image_path = None
+    if isinstance(image_paths, list) and image_paths:
+        if image_index < len(image_paths):
+            image_path = image_paths[image_index]
+        else:
+            image_path = image_paths[0]
+    else:
+        image_path = payload.get("image_path")
+
     if not image_path:
         raise HTTPException(status_code=404, detail="image not available")
 
