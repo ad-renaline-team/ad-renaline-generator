@@ -238,3 +238,59 @@ class TranslatorResult(BaseModel):
             )
 
         return cls(translations=[])
+
+
+class StoryboardItem(BaseModel):
+    """Single story prompt for decomposer.
+
+    Attributes:
+        prompt: Complete prompt for one slide including brand, facts, and hints.
+    """
+
+    prompt: str = ""
+
+    @field_validator("prompt", mode="before")
+    @classmethod
+    def clean_string(cls, value):
+        """Cleans LLM artifacts from string fields.
+
+        Args:
+            value: Raw field value from parsed content.
+
+        Returns:
+            Cleaned string or empty string if invalid.
+        """
+        return _clean_llm_output(value) or ""
+
+
+class StoryboarderResult(BaseModel):
+    """Validated result from storyboarder.
+
+    Attributes:
+        stories: List of 5 story prompts for decomposer.
+    """
+
+    stories: list[StoryboardItem] = []
+
+    @classmethod
+    def from_content(cls, content: str) -> "StoryboarderResult":
+        """Creates instance from raw LLM content.
+
+        Parses JSON response containing stories array and validates
+        each story item.
+
+        Args:
+            content: Raw content string from model.
+
+        Returns:
+            Validated StoryboarderResult instance with parsed stories.
+
+        Raises:
+            ValueError: If content cannot be parsed.
+        """
+        data = _parse_llm_content(content)
+
+        if "stories" in data and isinstance(data["stories"], list):
+            return cls(stories=[StoryboardItem(**item) for item in data["stories"]])
+
+        return cls(stories=[])

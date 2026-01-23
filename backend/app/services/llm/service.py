@@ -2,14 +2,19 @@ import json
 
 from .client import ModelProvider
 from .prompts import PromptManager
-from .schemas import CopywriterResult, DecomposerResult, TranslatorResult
+from .schemas import (
+    CopywriterResult,
+    DecomposerResult,
+    StoryboarderResult,
+    TranslatorResult,
+)
 
 
 class LLMService:
     """Service for LLM-powered banner generation pipeline.
 
     Provides decomposition of user prompts, copywriting generation,
-    and translation using YandexGPT with structured output.
+    translation, and story series expansion using YandexGPT.
 
     Attributes:
         _provider: Model provider for API calls.
@@ -150,3 +155,35 @@ class LLMService:
         )
 
         return TranslatorResult.from_content(content)
+
+    async def storyboard(
+        self,
+        user_prompt: str,
+        temperature: float = 0.5,
+        max_tokens: int = 2048,
+    ) -> StoryboarderResult:
+        """Expands user prompt into 5 story prompts for banner series.
+
+        Args:
+            user_prompt: Raw user request for story series.
+            temperature: Sampling temperature (balanced for creativity).
+            max_tokens: Maximum tokens for output.
+
+        Returns:
+            StoryboarderResult with 5 story prompts.
+
+        Raises:
+            ValueError: If model response cannot be parsed.
+        """
+        messages = [
+            {"role": "system", "content": self._prompts.get_storyboarder_prompt()},
+            {"role": "user", "content": user_prompt},
+        ]
+
+        content = await self._provider.generate(
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
+        return StoryboarderResult.from_content(content)
