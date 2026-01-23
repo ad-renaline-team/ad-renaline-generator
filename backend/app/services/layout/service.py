@@ -70,7 +70,7 @@ class TextLayoutService:
         overlay_draw = ImageDraw.Draw(overlay)
         overlay_draw.rectangle(
             (bg_left, bg_top, bg_right, bg_bottom),
-            fill=(0, 0, 0, 190),
+            fill=(30, 30, 30, 230),
         )
         image = Image.alpha_composite(image, overlay)
         draw = ImageDraw.Draw(image)
