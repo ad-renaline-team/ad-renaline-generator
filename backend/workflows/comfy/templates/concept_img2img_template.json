@@ -20,7 +20,7 @@
         0
       ],
       "latent_image": [
-        "58",
+        "59",
         0
       ]
     },
@@ -69,7 +69,7 @@
   },
   "16": {
     "inputs": {
-      "text": "Advertising concept background only. Cinematic atmosphere and lighting, pleasing composition, strong depth and layering, coherent color palette, subtle textures and gradients, lots of negative space for copy, clean minimal scene, wide shot, no dominant subject, no focal object, professional ad backdrop, high quality.\n",
+      "text": "Advertising concept background. Refined cinematic lighting, smooth gradients, clean subtle textures, coherent color palette, professional color grading, high quality atmosphere. Keep the overall layout and depth. No text, logos, or watermarks",
       "clip": [
         "43",
         0
@@ -82,7 +82,7 @@
   },
   "40": {
     "inputs": {
-      "text": "main subject, hero object, product in center, person, face, hands, character, animal, readable text, letters, logo, watermark, clutter, busy patterns, chaotic details, lowres, noise, artifacts, jpeg artifacts, banding, posterization, tiling, repeating patterns, moiré, oversaturated, ugly color grading, flat lighting.",
+      "text": "text, readable text, letters, typography, watermark, logo, brand name, signature, subtitles, caption, ui elements, qr code, barcode, frame, border, jpeg artifacts, compression artifacts, noise, grain, banding, posterization, chromatic aberration, color fringing, halo, oversharpening, overprocessed, blurry, out of focus, lowres, pixelated, deformed, warped geometry, duplicated parts, messy edges, oversaturated, unnatural colors, harsh shadows, blown highlights, underexposed, person, face, hands, body, character, animal, main object, hero product, centered subject, readable signs, posters, labels.",
       "clip": [
         "43",
         0
@@ -91,29 +91,6 @@
     "class_type": "CLIPTextEncode",
     "_meta": {
       "title": "Negative Prompt"
-    }
-  },
-  "41": {
-    "inputs": {
-      "clip_name": "t5xxl_fp16.safetensors",
-      "type": "sd3",
-      "device": "default"
-    },
-    "class_type": "CLIPLoader",
-    "_meta": {
-      "title": "Load CLIP"
-    }
-  },
-  "42": {
-    "inputs": {
-      "clip_name1": "clip_l.safetensors",
-      "clip_name2": "clip_g.safetensors",
-      "type": "sd3",
-      "device": "default"
-    },
-    "class_type": "DualCLIPLoader",
-    "_meta": {
-      "title": "DualCLIPLoader"
     }
   },
   "43": {
@@ -171,18 +148,30 @@
   },
   "57": {
     "inputs": {
-      "image": "PLACEHOLDER",
-      "upload": "image"
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "58": {
+    "inputs": {
+      "image": "seq_20260123_205205_v1_00001_.png"
     },
     "class_type": "LoadImage",
     "_meta": {
       "title": "Load Image"
     }
   },
-  "58": {
+  "59": {
     "inputs": {
       "pixels": [
-        "57",
+        "58",
         0
       ],
       "vae": [

@@ -20,7 +20,7 @@
         0
       ],
       "latent_image": [
-        "58",
+        "59",
         0
       ]
     },
@@ -69,7 +69,7 @@
   },
   "16": {
     "inputs": {
-      "text": "High-end commercial product photography. One single hero product, centered and clearly readable. Clean minimal studio setup, uncluttered background, soft diffused key light (softbox), gentle natural shadow on surface, realistic materials and textures, accurate reflections, sharp focus on the product, subtle depth of field, neutral color grading, premium advertising look, high detail.\n",
+      "text": "High-end commercial product photo. Clean studio lighting, realistic materials and textures, accurate reflections, crisp edges, premium retouch, natural color accuracy, high detail without oversharpening, uncluttered look. Keep the product identity and overall composition. No text or logos.",
       "clip": [
         "43",
         0
@@ -82,7 +82,7 @@
   },
   "40": {
     "inputs": {
-      "text": "cluttered background, busy scene, multiple main objects, distracting props, messy composition, extreme wide-angle distortion, tilted horizon, harsh hard shadows, blown highlights, underexposed, low detail, blur, motion blur, noise, artifacts, jpeg artifacts, watermark, text, logo, brand name, readable labels, distorted geometry, melted object, duplicate parts, weird reflections, oversaturated, cartoon, illustration, anime, 3d render, CGI.",
+      "text": "text, readable text, letters, typography, watermark, logo, brand name, signature, subtitles, caption, ui elements, qr code, barcode, frame, border, jpeg artifacts, compression artifacts, noise, grain, banding, posterization, chromatic aberration, color fringing, halo, oversharpening, overprocessed, blurry, out of focus, lowres, pixelated, deformed, warped geometry, duplicated parts, messy edges, oversaturated, unnatural colors, harsh shadows, blown highlights, underexposed, clutter, busy background, distracting props, multiple main objects, wrong product shape, melted object, uneven reflections, weird reflections, wrong materials, fake plastic look, inaccurate texture.",
       "clip": [
         "43",
         0
@@ -91,29 +91,6 @@
     "class_type": "CLIPTextEncode",
     "_meta": {
       "title": "Negative Prompt"
-    }
-  },
-  "41": {
-    "inputs": {
-      "clip_name": "t5xxl_fp16.safetensors",
-      "type": "sd3",
-      "device": "default"
-    },
-    "class_type": "CLIPLoader",
-    "_meta": {
-      "title": "Load CLIP"
-    }
-  },
-  "42": {
-    "inputs": {
-      "clip_name1": "clip_l.safetensors",
-      "clip_name2": "clip_g.safetensors",
-      "type": "sd3",
-      "device": "default"
-    },
-    "class_type": "DualCLIPLoader",
-    "_meta": {
-      "title": "DualCLIPLoader"
     }
   },
   "43": {
@@ -171,18 +148,30 @@
   },
   "57": {
     "inputs": {
-      "image": "PLACEHOLDER",
-      "upload": "image"
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "58": {
+    "inputs": {
+      "image": "seq_20260123_205205_v1_00001_.png"
     },
     "class_type": "LoadImage",
     "_meta": {
       "title": "Load Image"
     }
   },
-  "58": {
+  "59": {
     "inputs": {
       "pixels": [
-        "57",
+        "58",
         0
       ],
       "vae": [

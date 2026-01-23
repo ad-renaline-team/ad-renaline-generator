@@ -20,7 +20,7 @@
         0
       ],
       "latent_image": [
-        "58",
+        "53",
         0
       ]
     },
@@ -69,7 +69,7 @@
   },
   "16": {
     "inputs": {
-      "text": "photorealistic candid action photo of one person, waist-up shot, centered framing, 16:9 gorizontal composition, natural expression, realistic skin texture, sharp focus on the person, correct anatomy, realistic hands, clean composition, simple uncluttered background, soft natural lighting, 35mm photo, shallow depth of field, gentle bokeh, professional commercial photography, high detail, photorealistic, natural candid action shot, one person clearly performing an action, expressive face, correct anatomy, realistic hands, sharp focus on the person, clean composition, uncluttered background, soft natural lighting, high detail, skin texture, natural colors, 35mm photo, shallow depth of field, bokeh\n",
+      "text": "Photorealistic commercial lifestyle portrait. One person only, well-groomed, natural attractive look, realistic skin texture, detailed eyes, clean facial features, natural hair detail. Professional photography, soft flattering lighting (softbox or window light), balanced exposure, high dynamic range, shallow depth of field, subject clearly separated from background. Medium shot / waist-up, full head visible, head fully in frame, centered framing, natural posture, modern styling, premium advertising look, high detail, realistic colors",
       "clip": [
         "43",
         0
@@ -82,7 +82,7 @@
   },
   "40": {
     "inputs": {
-      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened, close-up, extreme close-up, cut off head, face cut off,\nbad anatomy, bad proportions, deformed body, distorted limbs,\nextra fingers, missing fingers, fused fingers, bad hands,\ndeformed face, asymmetrical face, cross-eyed, bad eyes, bad teeth,\ntext, watermark, logo, caption, signature,\ncartoon, anime, illustration\n",
+      "text": "multiple people, crowd, extra limbs, extra fingers, fused fingers, missing fingers, deformed hands, bad anatomy, distorted face, asymmetry, uncanny, cross-eye, misaligned pupils, weird teeth, deformed ears, warped head, cropped head, cut off head, out of frame, close-up, extreme close-up, lowres, blur, motion blur, out of focus, noise, artifacts, jpeg artifacts, watermark, text, logo, cartoon, anime, illustration, CGI, 3d render, plastic skin, waxy skin, over-smoothed skin, poreless skin, heavy makeup, harsh shadows, blown highlights, oversaturated.",
       "clip": [
         "43",
         0
@@ -125,6 +125,17 @@
     "class_type": "TripleCLIPLoader",
     "_meta": {
       "title": "TripleCLIPLoader"
+    }
+  },
+  "53": {
+    "inputs": {
+      "width": 1024,
+      "height": 576,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage",
+    "_meta": {
+      "title": "EmptySD3LatentImage"
     }
   },
   "54": {
@@ -171,28 +182,15 @@
   },
   "57": {
     "inputs": {
-      "image": "PLACEHOLDER",
-      "upload": "image"
-    },
-    "class_type": "LoadImage",
-    "_meta": {
-      "title": "Load Image"
-    }
-  },
-  "58": {
-    "inputs": {
-      "pixels": [
-        "57",
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
         0
-      ],
-      "vae": [
-        "4",
-        2
       ]
     },
-    "class_type": "VAEEncode",
+    "class_type": "SaveImage",
     "_meta": {
-      "title": "VAE Encode"
+      "title": "Save Image"
     }
   }
 }
