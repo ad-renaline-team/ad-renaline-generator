@@ -75,7 +75,6 @@ class TextLayoutService:
         image = Image.alpha_composite(image, overlay)
         draw = ImageDraw.Draw(image)
 
-        stroke_width = max(2, int(4 * scale))
         cursor_y = block_y
         for line_text, font, line_width, line_height, line_gap in layout_lines:
             if horiz_align == "center":
@@ -90,8 +89,6 @@ class TextLayoutService:
                 line_text,
                 font=font,
                 fill=(255, 255, 255, 255),
-                stroke_width=stroke_width,
-                stroke_fill=(0, 0, 0, 220),
             )
             cursor_y += line_height + line_gap
 
