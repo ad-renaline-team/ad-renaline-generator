@@ -65,11 +65,13 @@ class TextLayoutService:
         bg_top = max(0, block_y - bg_pad)
         bg_right = min(width, block_x + block_width + bg_pad)
         bg_bottom = min(height, block_y + block_height + bg_pad)
+        bg_radius = int(min(width, height) * 0.015)
 
         overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
         overlay_draw = ImageDraw.Draw(overlay)
-        overlay_draw.rectangle(
+        overlay_draw.rounded_rectangle(
             (bg_left, bg_top, bg_right, bg_bottom),
+            radius=bg_radius,
             fill=(30, 30, 30, 230),
         )
         image = Image.alpha_composite(image, overlay)
