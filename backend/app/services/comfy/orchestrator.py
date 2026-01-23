@@ -32,6 +32,7 @@ class GenerationOrchestrator:
         self,
         params: dict[str, Any],
         output_prefix: Optional[str] = None,
+        seed: Optional[int] = None,
         wait: bool = True,
         wait_timeout: Optional[float] = None,
         save_params: bool = True,
@@ -50,6 +51,7 @@ class GenerationOrchestrator:
             prompt=str(params.get("prompt", "")),
             negative_prompt=str(params.get("negative_prompt", "")),
             output_path=output_prefix,
+            seed=seed,
         )
 
         return run_workflow(
