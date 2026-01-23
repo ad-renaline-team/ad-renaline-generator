@@ -69,7 +69,7 @@
   },
   "16": {
     "inputs": {
-      "text": "High-end commercial product photography. One single hero product, centered and clearly readable. Clean minimal studio setup, uncluttered background, soft diffused key light (softbox), gentle natural shadow on surface, realistic materials and textures, accurate reflections, sharp focus on the product, subtle depth of field, neutral color grading, premium advertising look, high detail.\n",
+      "text": "High-end commercial product photography. One single hero product, centered and clearly readable. Clean minimal studio setup, uncluttered background, soft diffused key light (softbox), gentle natural shadow on surface, realistic materials and textures, accurate reflections, sharp focus on the product, subtle depth of field, neutral color grading, premium advertising look, high detail.",
       "clip": [
         "43",
         0
@@ -178,6 +178,19 @@
     "class_type": "ResizeImageMaskNode",
     "_meta": {
       "title": "Resize Image/Mask"
+    }
+  },
+  "57": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
     }
   }
 }

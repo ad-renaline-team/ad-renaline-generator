@@ -20,7 +20,7 @@
         0
       ],
       "latent_image": [
-        "53",
+        "59",
         0
       ]
     },
@@ -69,7 +69,7 @@
   },
   "16": {
     "inputs": {
-      "text": "photorealistic candid action photo of one person, waist-up shot, centered framing, 16:9 gorizontal composition, natural expression, realistic skin texture, sharp focus on the person, correct anatomy, realistic hands, clean composition, simple uncluttered background, soft natural lighting, 35mm photo, shallow depth of field, gentle bokeh, professional commercial photography, high detail, photorealistic, natural candid action shot, one person clearly performing an action, expressive face, correct anatomy, realistic hands, sharp focus on the person, clean composition, uncluttered background, soft natural lighting, high detail, skin texture, natural colors, 35mm photo, shallow depth of field, bokeh\n",
+      "text": "Photorealistic lifestyle advertising photo. Natural flattering light, realistic skin texture (not plastic), clean facial features, accurate hands, detailed hair and clothing fabrics, premium retouch, balanced exposure, natural colors. Keep the person’s pose and overall framing",
       "clip": [
         "43",
         0
@@ -82,7 +82,7 @@
   },
   "40": {
     "inputs": {
-      "text": "low quality, worst quality, blurry, noisy, jpeg artifacts, oversharpened, close-up, extreme close-up, cut off head, face cut off,\nbad anatomy, bad proportions, deformed body, distorted limbs,\nextra fingers, missing fingers, fused fingers, bad hands,\ndeformed face, asymmetrical face, cross-eyed, bad eyes, bad teeth,\ntext, watermark, logo, caption, signature,\ncartoon, anime, illustration\n",
+      "text": "text, readable text, letters, typography, watermark, logo, brand name, signature, subtitles, caption, ui elements, qr code, barcode, frame, border, jpeg artifacts, compression artifacts, noise, grain, banding, posterization, chromatic aberration, color fringing, halo, oversharpening, overprocessed, blurry, out of focus, lowres, pixelated, deformed, warped geometry, duplicated parts, messy edges, oversaturated, unnatural colors, harsh shadows, blown highlights, underexposed, extra fingers, extra limbs, fused fingers, missing fingers, bad hands, deformed hands, bad anatomy, distorted face, asymmetry, cross-eye, misaligned pupils, uncanny, weird teeth, deformed ears, plastic skin, waxy skin, over-smoothed skin, poreless skin, doll-like, heavy makeup",
       "clip": [
         "43",
         0
@@ -91,29 +91,6 @@
     "class_type": "CLIPTextEncode",
     "_meta": {
       "title": "Negative Prompt"
-    }
-  },
-  "41": {
-    "inputs": {
-      "clip_name": "t5xxl_fp16.safetensors",
-      "type": "sd3",
-      "device": "default"
-    },
-    "class_type": "CLIPLoader",
-    "_meta": {
-      "title": "Load CLIP"
-    }
-  },
-  "42": {
-    "inputs": {
-      "clip_name1": "clip_l.safetensors",
-      "clip_name2": "clip_g.safetensors",
-      "type": "sd3",
-      "device": "default"
-    },
-    "class_type": "DualCLIPLoader",
-    "_meta": {
-      "title": "DualCLIPLoader"
     }
   },
   "43": {
@@ -125,17 +102,6 @@
     "class_type": "TripleCLIPLoader",
     "_meta": {
       "title": "TripleCLIPLoader"
-    }
-  },
-  "53": {
-    "inputs": {
-      "width": 1024,
-      "height": 576,
-      "batch_size": 1
-    },
-    "class_type": "EmptySD3LatentImage",
-    "_meta": {
-      "title": "EmptySD3LatentImage"
     }
   },
   "54": {
@@ -178,6 +144,44 @@
     "class_type": "ResizeImageMaskNode",
     "_meta": {
       "title": "Resize Image/Mask"
+    }
+  },
+  "57": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "58": {
+    "inputs": {
+      "image": "seq_20260123_205205_v1_00001_.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "59": {
+    "inputs": {
+      "pixels": [
+        "58",
+        0
+      ],
+      "vae": [
+        "4",
+        2
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "VAE Encode"
     }
   }
 }

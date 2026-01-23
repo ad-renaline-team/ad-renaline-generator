@@ -68,7 +68,7 @@ class GenerationOrchestrator:
         params: dict[str, Any],
         init_image_path: str | Path,
         variants: int = 3,
-        denoise: float = 0.4,
+        denoise: float = 0.6,
         seed: Optional[int] = None,
         output_prefix: Optional[str] = None,
         wait: bool = True,

@@ -43,7 +43,7 @@ pip install -r requirements.comfy.txt
 Используйте `GenerationOrchestrator.generate_variations(...)` с параметрами:
 - `init_image_path`: локальный путь к выбранному изображению
 - `variants`: количество вариаций (по умолчанию: 3)
-- `denoise`: сила вариации (по умолчанию: 0.4)
+- `denoise`: сила вариации (по умолчанию: 0.6)
 
 Требования:
 - ComfyUI должен принимать загрузку изображений (endpoint по умолчанию: `/upload/image`)
