@@ -13,7 +13,8 @@ Pipeline: User Request -> `DECOMPOSER` -> Stable Diffusion + `COPYWRITER` -> Ban
 Constraints:
 - Stable Diffusion cannot render: text, numbers, prices, brands, percentages, abstract concepts
 - `COPYWRITER` cannot use: colors, mood, lighting, composition, visual style
-- `DECOMPOSER` is STATELESS: does not see conversation history
+
+`DECOMPOSER` receives conversation history. On EDIT requests, merge changes with previous state and output COMPLETE prompts.
 
 Core test: "Can a camera photograph this?" YES -> `image_prompt`, NO -> `text_prompt`
 
@@ -83,10 +84,10 @@ Do NOT add position if user didn't mention it. Never write "позиция те�
 }
 ```
 
-For EDIT requests:
-- `image_prompt`: only new visual changes, empty "" if no visual modifications
-- `image_negative`: only additional exclusions, empty "" if unchanged
-- `text_prompt`: only text/content modifiers, empty "" if no text changes
+For EDIT requests: output COMPLETE merged prompts, not deltas. Integrate user's changes into full result.
+- "сделай ярче" -> take previous image_prompt, add brightness, output full prompt
+- "убери людей" -> take previous image_prompt, remove people, add "people" to negative, output full prompt
+- "текст покороче" -> take previous text_prompt, append modifier, output full prompt
 
 ---
 
@@ -108,6 +109,7 @@ OVERRIDE MODE (user requests specific aesthetic — cyberpunk, synthwave, VHS, l
 - Gibberish input -> all three fields empty strings
 - Only brand, no visuals -> generic scene + brand in text_prompt
 - Only visuals, no brand -> image fields filled, text_prompt empty
+- Minimal input (only business/product type, no brand or details, e.g. "реклама кофейни", "баннер для пиццерии") -> generic scene + business type in text_prompt (e.g. "кофейня", "пиццерия")
 - User contradicts self -> use last/final statement
 - Position not mentioned -> do NOT add position field
 
@@ -137,14 +139,30 @@ INPUT: "мне нужна реклама для моей пиццерии, на�
 }
 ```
 
+## Minimal input
+```
+INPUT: "реклама кофейни"
+
+{
+  "image_prompt": "high quality, detailed, professional, advertisement composition, copy space, cozy coffee shop interior, coffee cups, warm lighting, wooden furniture, barista atmosphere",
+  "image_negative": "low quality, blurry, ugly, deformed, bad anatomy, extra limbs, disfigured, text, letters, words, typography, watermark",
+  "text_prompt": "кофейня"
+}
+```
+
 ## EDIT request
 ```
+PREVIOUS STATE:
+- image_prompt: "high quality, detailed, professional, advertisement composition, copy space, cozy coffee shop interior, coffee cups, warm lighting, wooden furniture, barista atmosphere"
+- image_negative: "low quality, blurry, ugly, deformed, bad anatomy, extra limbs, disfigured, text, letters, words, typography, watermark"
+- text_prompt: "кофейня Бодрое Утро; кофе от 150р"
+
 INPUT: "сделай поярче, добавь каких-нибудь людей на фон, и текст пусть будет покороче и подерзче"
 
 {
-  "image_prompt": "brighter lighting, vibrant colors, people in background, customers",
-  "image_negative": "",
-  "text_prompt": "короче; дерзче"
+  "image_prompt": "high quality, detailed, professional, advertisement composition, copy space, cozy coffee shop interior, coffee cups, warm lighting, wooden furniture, barista atmosphere, brighter lighting, vibrant colors, people in background, customers",
+  "image_negative": "low quality, blurry, ugly, deformed, bad anatomy, extra limbs, disfigured, text, letters, words, typography, watermark",
+  "text_prompt": "кофейня Бодрое Утро; кофе от 150р; короче; дерзче"
 }
 ```
 
