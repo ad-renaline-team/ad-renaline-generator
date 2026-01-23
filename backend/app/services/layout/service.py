@@ -25,9 +25,10 @@ class TextLayoutService:
         text_position: str | None = None,
         output_path: str | None = None,
     ) -> str:
-        base_image = Image.open(image_path)
-        output_format = base_image.format
-        image = base_image.convert("RGBA")
+        with Image.open(image_path) as base_image:
+            output_format = base_image.format
+            image = base_image.convert("RGBA")
+
         draw = ImageDraw.Draw(image)
 
         width, height = image.size
