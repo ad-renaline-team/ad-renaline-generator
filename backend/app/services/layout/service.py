@@ -173,12 +173,12 @@ class TextLayoutService:
 
         candidates = []
         if bold:
-            candidates.append("Montserrat-VariableFont_wght.ttf")
             candidates.append("Montserrat-Bold.ttf")
             candidates.append("DejaVuSans-Bold.ttf")
+        else:
+            candidates.append("Montserrat-Regular.ttf")
+            candidates.append("DejaVuSans.ttf")
         candidates.append("Montserrat-VariableFont_wght.ttf")
-        candidates.append("Montserrat-Regular.ttf")
-        candidates.append("DejaVuSans.ttf")
         for candidate in candidates:
             try:
                 if self.fonts_folder:
