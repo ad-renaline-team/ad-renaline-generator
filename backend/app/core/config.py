@@ -1,7 +1,7 @@
 from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 APP_ROOT = Path(__file__).resolve().parent.parent
 
@@ -18,8 +18,11 @@ class Settings(BaseSettings):
         WORKFLOW_TEMPLATES_DIR: Path to directory with ComfyUI workflow templates.
         GENERATED_WORKFLOWS_DIR: Path to directory for generated workflows.
         OUTPUT_IMAGES_DIR: Path to directory where ComfyUI saves output images.
+        BASE_IMAGES_DIR: Path to directory with base images for generation.
         FONTS_FOLDER: Path to directory with fonts for layout service.
+        REDIS_URL: URL for Redis connection.
     """
+
     YANDEX_API_KEY: str = Field(description="API key for Yandex Cloud")
     YANDEX_FOLDER_ID: str = Field(description="Yandex Cloud folder ID")
     YANDEX_BASE_URL: str = Field(default="https://llm.api.cloud.yandex.net/v1")
@@ -31,6 +34,7 @@ class Settings(BaseSettings):
     GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("workflows/comfy/generated"))
 
     OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data/output"))
+    BASE_IMAGES_DIR: Path = Field(default=Path("/data/base_images"))
     FONTS_FOLDER: Path = Field(default=Path("fonts/"))
     REDIS_URL: str = Field(default="redis://redis:6379/0")
 

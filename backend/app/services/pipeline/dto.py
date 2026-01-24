@@ -12,6 +12,7 @@ class GenerateRequest:
     images_count: int
     output_prefix: str
     stories_mode: bool = False
+    uid: str | None = None
 
 
 @dataclass
