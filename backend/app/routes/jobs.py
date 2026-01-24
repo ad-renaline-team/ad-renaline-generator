@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Header, Query
 
 from app.schemas.job import Job
-from app.services.default.jobs_service import (
+from app.services.pipeline.jobs_service import (
     create_job as create_job_service,
     get_job_image_download,
     get_job_status,
@@ -11,8 +11,13 @@ router = APIRouter(prefix="/jobs")
 
 
 @router.post("/create")
-async def create_job(job: Job, uid: str = Header(..., description="session uid"), retry: bool = False):
-    return await create_job_service(job=job, uid=uid, retry=retry)
+async def create_job(
+    job: Job,
+    uid: str = Header(..., description="session uid"),
+    retry: bool = False,
+    stories_mode: bool = Query(False),
+):
+    return await create_job_service(job=job, uid=uid, retry=retry, stories_mode=stories_mode)
 
 
 

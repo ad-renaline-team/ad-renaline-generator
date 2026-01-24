@@ -5,7 +5,7 @@ celery_app = Celery(
     "app",
     broker=os.getenv("CELERY_BROKER_URL", "pyamqp://user:user@rabbitmq:5672//"),
     backend=os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/0"),
-    include=["app.services.default.tasks"],
+    include=["app.services.pipeline.celery_tasks"],
 )
 
 celery_app.conf.update(

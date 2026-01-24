@@ -8,10 +8,10 @@ from fastapi.responses import FileResponse
 from app.core.celery_app import celery_app
 from app.core.redis_client import get_redis
 from app.schemas.job import Job
-from app.services.default.tasks import generate_ad_image
+from app.services.pipeline.celery_tasks import generate_ad_image
 
 
-async def create_job(job: Job, uid: str, retry: bool = False) -> dict:
+async def create_job(job: Job, uid: str, retry: bool = False, stories_mode: bool = False) -> dict:
     redis = get_redis()
     history_key = f"llm_history:{uid}"
     history: list[str] = []
@@ -34,7 +34,17 @@ async def create_job(job: Job, uid: str, retry: bool = False) -> dict:
         prompt_for_llm = "\n\n".join(history)
 
     languages = job.languages
-    task = generate_ad_image.delay(prompt=prompt_for_llm, style=job.style, languages=languages)
+    images_count = 3
+    if stories_mode:
+        languages = ["ru"] * 5
+        images_count = 5
+    task = generate_ad_image.delay(
+        prompt=prompt_for_llm,
+        style=job.style,
+        languages=languages,
+        images_count=images_count,
+        stories_mode=stories_mode,
+    )
     return {"job_id": task.id}
 
 
