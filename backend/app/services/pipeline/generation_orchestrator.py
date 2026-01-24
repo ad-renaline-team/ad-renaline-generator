@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 from pathlib import Path
 
 from app.core.logger_config import setup_logger
+from app.core.redis_client import get_redis
 from app.services.comfy.orchestrator import GenerationOrchestrator
 from app.services.layout.service import TextLayoutService
 from app.services.llm.service import LLMService
@@ -14,7 +16,9 @@ from app.services.pipeline.text_preparation import TextPreparationService
 logger = setup_logger(__name__, prefix="workflow")
 
 
-def _prepare_languages(languages: list[str] | None, count: int | None = None) -> list[str]:
+def _prepare_languages(
+    languages: list[str] | None, count: int | None = None
+) -> list[str]:
     if count is None:
         count = len(languages) if languages else 3
     if not languages:
@@ -22,6 +26,22 @@ def _prepare_languages(languages: list[str] | None, count: int | None = None) ->
     if len(languages) < count:
         return languages + [languages[-1]] * (count - len(languages))
     return languages[:count]
+
+
+async def _load_history(uid: str, key_prefix: str) -> list[dict] | None:
+    redis = get_redis()
+    raw = await redis.get(f"{key_prefix}:{uid}")
+    if raw:
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+async def _save_history(uid: str, key_prefix: str, history: list[dict]) -> None:
+    redis = get_redis()
+    await redis.set(f"{key_prefix}:{uid}", json.dumps(history, ensure_ascii=False))
 
 
 class GenerationService:
@@ -58,9 +78,11 @@ class GenerationService:
         if not story_prompts:
             story_prompts = [req.prompt] * req.images_count
         elif len(story_prompts) < req.images_count:
-            story_prompts.extend([story_prompts[-1]] * (req.images_count - len(story_prompts)))
+            story_prompts.extend(
+                [story_prompts[-1]] * (req.images_count - len(story_prompts))
+            )
         else:
-            story_prompts = story_prompts[:req.images_count]
+            story_prompts = story_prompts[: req.images_count]
 
         async def _prepare_all():
             max_parallel = max(1, min(3, len(story_prompts)))
@@ -72,12 +94,24 @@ class GenerationService:
                     image_prompt = decomposed.image_prompt
                     image_negative = decomposed.image_negative
                     text_prompt = decomposed.text_prompt or ""
-                    prepared = await self.text_service.prepare_async(text_prompt, [lang])
-                    return idx, story_prompt, lang, image_prompt, image_negative, text_prompt, prepared
+                    prepared = await self.text_service.prepare_async(
+                        text_prompt, [lang]
+                    )
+                    return (
+                        idx,
+                        story_prompt,
+                        lang,
+                        image_prompt,
+                        image_negative,
+                        text_prompt,
+                        prepared,
+                    )
 
             tasks = [
                 _process(idx, story_prompt, lang)
-                for idx, (story_prompt, lang) in enumerate(zip(story_prompts, target_languages), start=1)
+                for idx, (story_prompt, lang) in enumerate(
+                    zip(story_prompts, target_languages), start=1
+                )
             ]
             return await asyncio.gather(*tasks)
 
@@ -85,7 +119,15 @@ class GenerationService:
         prepared_items.sort(key=lambda item: item[0])
 
         image_paths: list[str] = []
-        for idx, story_prompt, lang, image_prompt, image_negative, text_prompt, prepared in prepared_items:
+        for (
+            idx,
+            story_prompt,
+            lang,
+            image_prompt,
+            image_negative,
+            text_prompt,
+            prepared,
+        ) in prepared_items:
             logger.info(f"Story {idx} prompt: {story_prompt}")
             logger.info(f"Image prompt: {image_prompt}")
             logger.info(f"Negative prompt: {image_negative}")
@@ -113,15 +155,33 @@ class GenerationService:
         target_languages: list[str],
         base_seed: int,
     ) -> GenerateResult:
-        decomposed, _ = asyncio.run(self.llm.decompose(req.prompt))
+        decomposer_history = None
+        if req.uid:
+            decomposer_history = asyncio.run(
+                _load_history(req.uid, "decomposer_history")
+            )
+
+        decomposed, new_decomposer_history = asyncio.run(
+            self.llm.decompose(req.prompt, history=decomposer_history)
+        )
+
+        if req.uid:
+            asyncio.run(
+                _save_history(req.uid, "decomposer_history", new_decomposer_history)
+            )
+
         image_prompt = decomposed.image_prompt
         image_negative = decomposed.image_negative
         text_prompt = decomposed.text_prompt or ""
+
         logger.info(f"Image prompt: {image_prompt}")
         logger.info(f"Negative prompt: {image_negative}")
         logger.info(f"Text prompt: {text_prompt}")
 
-        prepared = self.text_service.prepare(text_prompt, target_languages)
+        prepared = asyncio.run(
+            self.text_service.prepare_async(text_prompt, target_languages, uid=req.uid)
+        )
+
         if not text_prompt.strip():
             logger.info("Empty text_prompt; using placeholder copy")
 
@@ -192,7 +252,11 @@ class GenerationService:
         if lang == "ru":
             return prepared.base_title, prepared.base_subtitle, prepared.base_body
         translated = prepared.translations.get(lang)
-        text_title = (translated.text_title if translated else None) or prepared.base_title
-        text_subtitle = (translated.text_subtitle if translated else None) or prepared.base_subtitle
+        text_title = (
+            translated.text_title if translated else None
+        ) or prepared.base_title
+        text_subtitle = (
+            translated.text_subtitle if translated else None
+        ) or prepared.base_subtitle
         text_body = (translated.text_body if translated else None) or prepared.base_body
         return text_title, text_subtitle, text_body

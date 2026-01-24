@@ -1,4 +1,3 @@
-import json
 import mimetypes
 from pathlib import Path
 
@@ -11,39 +10,29 @@ from app.schemas.job import Job
 from app.services.pipeline.celery_tasks import generate_ad_image
 
 
-async def create_job(job: Job, uid: str, retry: bool = False, stories_mode: bool = False) -> dict:
+async def create_job(
+    job: Job, uid: str, retry: bool = False, stories_mode: bool = False
+) -> dict:
     redis = get_redis()
-    history_key = f"llm_history:{uid}"
-    history: list[str] = []
 
-    if retry:
-        raw_history = await redis.get(history_key)
-        if raw_history:
-            try:
-                history = json.loads(raw_history)
-            except json.JSONDecodeError:
-                history = []
-    else:
-        await redis.delete(history_key)
-
-    history.append(job.prompt)
-    await redis.set(history_key, json.dumps(history, ensure_ascii=False))
-
-    prompt_for_llm = job.prompt
-    if retry:
-        prompt_for_llm = "\n\n".join(history)
+    if not retry:
+        # NEW запрос — очистить историю
+        await redis.delete(f"decomposer_history:{uid}")
+        await redis.delete(f"copywriter_history:{uid}")
 
     languages = job.languages
     images_count = 3
     if stories_mode:
         languages = ["ru"] * 5
         images_count = 5
+
     task = generate_ad_image.delay(
-        prompt=prompt_for_llm,
+        prompt=job.prompt,
         style=job.style,
         languages=languages,
         images_count=images_count,
         stories_mode=stories_mode,
+        uid=uid,
     )
     return {"job_id": task.id}
 
@@ -88,4 +77,6 @@ def get_job_image_download(job_id: str, image_index: int = 0) -> FileResponse:
         raise HTTPException(status_code=404, detail="image not found")
 
     media_type, _ = mimetypes.guess_type(str(resolved_path))
-    return FileResponse(path=str(resolved_path), media_type=media_type or "application/octet-stream")
+    return FileResponse(
+        path=str(resolved_path), media_type=media_type or "application/octet-stream"
+    )
