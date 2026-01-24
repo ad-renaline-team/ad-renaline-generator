@@ -6,9 +6,10 @@ import random
 import shutil
 from pathlib import Path
 
+from redis.asyncio import Redis
+
 from app.core.config import settings
 from app.core.logger_config import setup_logger
-from app.core.redis_client import get_redis
 from app.services.comfy.orchestrator import GenerationOrchestrator
 from app.services.layout.service import TextLayoutService
 from app.services.llm.service import LLMService
@@ -31,35 +32,35 @@ def _prepare_languages(
 
 
 async def _load_history(uid: str, key_prefix: str) -> list[dict] | None:
-    redis = get_redis()
-    raw = await redis.get(f"{key_prefix}:{uid}")
-    if raw:
-        try:
-            return json.loads(raw)
-        except json.JSONDecodeError:
-            return None
-    return None
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        raw = await redis.get(f"{key_prefix}:{uid}")
+        if raw:
+            try:
+                return json.loads(raw)
+            except json.JSONDecodeError:
+                return None
+        return None
 
 
 async def _save_history(uid: str, key_prefix: str, history: list[dict]) -> None:
-    redis = get_redis()
-    await redis.set(f"{key_prefix}:{uid}", json.dumps(history, ensure_ascii=False))
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        await redis.set(f"{key_prefix}:{uid}", json.dumps(history, ensure_ascii=False))
 
 
 async def _load_base_images(uid: str) -> dict[str, str] | None:
-    redis = get_redis()
-    raw = await redis.get(f"base_images:{uid}")
-    if raw:
-        try:
-            return json.loads(raw)
-        except json.JSONDecodeError:
-            return None
-    return None
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        raw = await redis.get(f"base_images:{uid}")
+        if raw:
+            try:
+                return json.loads(raw)
+            except json.JSONDecodeError:
+                return None
+        return None
 
 
 async def _save_base_images(uid: str, paths: dict[str, str]) -> None:
-    redis = get_redis()
-    await redis.set(f"base_images:{uid}", json.dumps(paths, ensure_ascii=False))
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        await redis.set(f"base_images:{uid}", json.dumps(paths, ensure_ascii=False))
 
 
 class GenerationService:

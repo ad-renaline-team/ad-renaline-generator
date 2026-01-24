@@ -3,68 +3,70 @@ from __future__ import annotations
 import asyncio
 import json
 
-from app.core.redis_client import get_redis
+from redis.asyncio import Redis
+
+from app.core.config import settings
 from app.services.llm.service import LLMService
 from app.services.pipeline.dto import PreparedText
 
 
 async def _load_history(uid: str, key_prefix: str) -> list[dict] | None:
-    redis = get_redis()
-    raw = await redis.get(f"{key_prefix}:{uid}")
-    if raw:
-        try:
-            return json.loads(raw)
-        except json.JSONDecodeError:
-            return None
-    return None
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        raw = await redis.get(f"{key_prefix}:{uid}")
+        if raw:
+            try:
+                return json.loads(raw)
+            except json.JSONDecodeError:
+                return None
+        return None
 
 
 async def _save_history(uid: str, key_prefix: str, history: list[dict]) -> None:
-    redis = get_redis()
-    await redis.set(f"{key_prefix}:{uid}", json.dumps(history, ensure_ascii=False))
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        await redis.set(f"{key_prefix}:{uid}", json.dumps(history, ensure_ascii=False))
 
 
 async def _load_prepared_text(uid: str) -> PreparedText | None:
-    redis = get_redis()
-    raw = await redis.get(f"prepared_text:{uid}")
-    if raw:
-        try:
-            data = json.loads(raw)
-            return PreparedText(
-                base_title=data.get("base_title", ""),
-                base_subtitle=data.get("base_subtitle", ""),
-                base_body=data.get("base_body", ""),
-                text_position=data.get("text_position", "bottom"),
-                translations=data.get("translations", {}),
-            )
-        except (json.JSONDecodeError, KeyError):
-            return None
-    return None
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        raw = await redis.get(f"prepared_text:{uid}")
+        if raw:
+            try:
+                data = json.loads(raw)
+                return PreparedText(
+                    base_title=data.get("base_title", ""),
+                    base_subtitle=data.get("base_subtitle", ""),
+                    base_body=data.get("base_body", ""),
+                    text_position=data.get("text_position", "bottom"),
+                    translations=data.get("translations", {}),
+                )
+            except (json.JSONDecodeError, KeyError):
+                return None
+        return None
 
 
 async def _save_prepared_text(uid: str, prepared: PreparedText) -> None:
-    redis = get_redis()
-    data = {
-        "base_title": prepared.base_title,
-        "base_subtitle": prepared.base_subtitle,
-        "base_body": prepared.base_body,
-        "text_position": prepared.text_position,
-        "translations": {
-            lang: {
-                "text_title": item.text_title
-                if hasattr(item, "text_title")
-                else item.get("text_title"),
-                "text_subtitle": item.text_subtitle
-                if hasattr(item, "text_subtitle")
-                else item.get("text_subtitle"),
-                "text_body": item.text_body
-                if hasattr(item, "text_body")
-                else item.get("text_body"),
-            }
-            for lang, item in prepared.translations.items()
-        },
-    }
-    await redis.set(f"prepared_text:{uid}", json.dumps(data, ensure_ascii=False))
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        data = {
+            "base_title": prepared.base_title,
+            "base_subtitle": prepared.base_subtitle,
+            "base_body": prepared.base_body,
+            "text_position": prepared.text_position,
+            "translations": {
+                lang: {
+                    "text_title": item.text_title
+                    if hasattr(item, "text_title")
+                    else item.get("text_title"),
+                    "text_subtitle": item.text_subtitle
+                    if hasattr(item, "text_subtitle")
+                    else item.get("text_subtitle"),
+                    "text_body": item.text_body
+                    if hasattr(item, "text_body")
+                    else item.get("text_body"),
+                }
+                for lang, item in prepared.translations.items()
+            },
+        }
+        await redis.set(f"prepared_text:{uid}", json.dumps(data, ensure_ascii=False))
 
 
 class TextPreparationService:
@@ -82,7 +84,6 @@ class TextPreparationService:
                 cached = await _load_prepared_text(uid)
                 if cached:
                     return cached
-
             return PreparedText(
                 base_title="",
                 base_subtitle="",

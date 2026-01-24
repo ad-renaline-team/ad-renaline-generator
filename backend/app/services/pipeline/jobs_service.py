@@ -4,10 +4,10 @@ from pathlib import Path
 
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
+from redis.asyncio import Redis
 
 from app.core.celery_app import celery_app
 from app.core.config import settings
-from app.core.redis_client import get_redis
 from app.schemas.job import Job
 from app.services.pipeline.celery_tasks import generate_ad_image
 
@@ -15,33 +15,32 @@ from app.services.pipeline.celery_tasks import generate_ad_image
 async def create_job(
     job: Job, uid: str, retry: bool = False, stories_mode: bool = False
 ) -> dict:
-    redis = get_redis()
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        if not retry:
+            await redis.delete(f"decomposer_history:{uid}")
+            await redis.delete(f"copywriter_history:{uid}")
+            await redis.delete(f"prepared_text:{uid}")
+            await redis.delete(f"base_images:{uid}")
 
-    if not retry:
-        await redis.delete(f"decomposer_history:{uid}")
-        await redis.delete(f"copywriter_history:{uid}")
-        await redis.delete(f"prepared_text:{uid}")
-        await redis.delete(f"base_images:{uid}")
+            base_images_path = settings.BASE_IMAGES_DIR / uid
+            if base_images_path.exists():
+                shutil.rmtree(base_images_path)
 
-        base_images_path = settings.BASE_IMAGES_DIR / uid
-        if base_images_path.exists():
-            shutil.rmtree(base_images_path)
+        languages = job.languages
+        images_count = 3
+        if stories_mode:
+            languages = ["ru"] * 5
+            images_count = 5
 
-    languages = job.languages
-    images_count = 3
-    if stories_mode:
-        languages = ["ru"] * 5
-        images_count = 5
-
-    task = generate_ad_image.delay(
-        prompt=job.prompt,
-        style=job.style,
-        languages=languages,
-        images_count=images_count,
-        stories_mode=stories_mode,
-        uid=uid,
-    )
-    return {"job_id": task.id}
+        task = generate_ad_image.delay(
+            prompt=job.prompt,
+            style=job.style,
+            languages=languages,
+            images_count=images_count,
+            stories_mode=stories_mode,
+            uid=uid,
+        )
+        return {"job_id": task.id}
 
 
 def get_job_status(job_id: str) -> dict:
