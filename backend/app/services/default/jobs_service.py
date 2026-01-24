@@ -34,8 +34,6 @@ async def create_job(job: Job, uid: str, retry: bool = False) -> dict:
         prompt_for_llm = "\n\n".join(history)
 
     languages = job.languages
-    if not languages and job.lang:
-        languages = [job.lang] * 3
     task = generate_ad_image.delay(prompt=prompt_for_llm, style=job.style, languages=languages)
     return {"job_id": task.id}
 

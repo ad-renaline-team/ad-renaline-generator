@@ -10,34 +10,12 @@ from app.core.config import settings
 
 logger = setup_logger(__name__, prefix="workflow")
 
-def _normalize_language(value: str | None) -> str:
-    if not value:
-        return "ru"
-    lang = value.strip().lower()
-    aliases = {
-        "ru": "ru",
-        "rus": "ru",
-        "russian": "ru",
-        "русский": "ru",
-        "en": "en",
-        "eng": "en",
-        "english": "en",
-        "английский": "en",
-        "de": "de",
-        "ger": "de",
-        "german": "de",
-        "немецкий": "de",
-    }
-    return aliases.get(lang, lang)
-
-
 def _prepare_languages(languages: list[str] | None, count: int = 3) -> list[str]:
     if not languages:
         return ["ru"] * count
-    normalized = [_normalize_language(lang) for lang in languages]
-    if len(normalized) < count:
-        normalized.extend([normalized[-1]] * (count - len(normalized)))
-    return normalized[:count]
+    if len(languages) < count:
+        return languages + [languages[-1]] * (count - len(languages))
+    return languages[:count]
 
 
 @celery_app.task(bind=True, name="generate_ad_image")
