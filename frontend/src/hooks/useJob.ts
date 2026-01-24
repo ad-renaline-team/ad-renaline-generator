@@ -109,6 +109,7 @@ export const useJob = () => {
         setImgsUrls(null)
         setError(null)
         setJobId(null)
+        setIsLoading(false)
     }
 
     return {
