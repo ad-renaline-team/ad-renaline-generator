@@ -11,7 +11,7 @@ import {
   ArrowRight,
   ImageIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useJob } from "@/hooks/useJob";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -37,6 +37,9 @@ export const App = () => {
   const [promptStyle, setPromptStyle] = useState<PromptStyle>("concept");
   const [languages, setLanguages] = useState<LahguagesOR[]>(["ru", "ru", "ru"]);
   const [currentStep, setCurrentStep] = useState<Step>(1);
+  const tabsListRef = useRef<HTMLDivElement | null>(null);
+  const defaultTabRef = useRef<HTMLButtonElement | null>(null);
+  const storiesTabRef = useRef<HTMLButtonElement | null>(null);
 
   const {
     imgsUrls,
@@ -109,26 +112,50 @@ export const App = () => {
     return false;
   };
 
+  const updateTabsPill = () => {
+    const list = tabsListRef.current;
+    const active = mode === "stories" ? storiesTabRef.current : defaultTabRef.current;
+    if (!list || !active) return;
+    const listRect = list.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const left = Math.max(activeRect.left - listRect.left, 3);
+    const width = Math.max(activeRect.width, 0);
+    list.style.setProperty("--pill-left", `${left}px`);
+    list.style.setProperty("--pill-width", `${width}px`);
+  };
+
+  useLayoutEffect(() => {
+    updateTabsPill();
+    const handleResize = () => updateTabsPill();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [mode]);
+
   return (
     <div className="min-h-screen min-w-full bg-linear-to-br from-background via-background to-secondary/20">
       <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 md:py-12 max-w-6xl">
 
         <div className="flex justify-center mb-4 sm:mb-6">
-          <Tabs
-            value={mode}
-            onValueChange={(val) => setMode(val as MODE)}
-            className="w-auto"
-          >
-            <TabsList className="bg-muted/50 h-9 sm:h-10">
+            <Tabs
+              value={mode}
+              onValueChange={(val) => setMode(val as MODE)}
+              className="w-auto"
+            >
+            <TabsList
+              ref={tabsListRef}
+              className="bg-muted/50 h-9 sm:h-10 app-tabs-list"
+            >
               <TabsTrigger
                 value="default"
                 className="cursor-pointer text-xs sm:text-sm px-3 sm:px-4"
+                ref={defaultTabRef}
               >
                 Обычный
               </TabsTrigger>
               <TabsTrigger
                 value="stories"
                 className="cursor-pointer text-xs sm:text-sm px-3 sm:px-4"
+                ref={storiesTabRef}
               >
                 Сториз
               </TabsTrigger>
@@ -260,7 +287,10 @@ export const App = () => {
                   />
 
                   {/* Language selectors - only in default mode */}
-                  {isDefaultMode && (
+                  <div
+                    className={cn("language-panel", !isDefaultMode && "language-panel--hidden")}
+                    aria-hidden={!isDefaultMode}
+                  >
                     <div className="space-y-2">
                       <span className="text-xs text-muted-foreground">
                         Язык для каждого изображения:
@@ -296,7 +326,7 @@ export const App = () => {
                         ))}
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
 
