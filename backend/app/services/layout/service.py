@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Iterable, Tuple
+from typing import Iterable, cast
 
 from PIL import Image, ImageDraw, ImageFont
+from PIL.ImageFont import FreeTypeFont
 
 
 class TextLayoutService:
@@ -32,7 +33,9 @@ class TextLayoutService:
         width, height = image.size
         scale = min(width / 1920, height / 1080)
         title_font, title_size = self._load_font(max(32, int(88 * scale)), bold=True)
-        subtitle_font, subtitle_size = self._load_font(max(22, int(48 * scale)), bold=False)
+        subtitle_font, subtitle_size = self._load_font(
+            max(22, int(48 * scale)), bold=False
+        )
         body_font, body_size = self._load_font(max(18, int(36 * scale)), bold=False)
 
         sections = [
@@ -98,7 +101,7 @@ class TextLayoutService:
         path = Path(image_path)
         return path.with_name(f"{path.stem}_layout{path.suffix}")
 
-    def _load_font(self, size: int, bold: bool) -> Tuple[ImageFont.ImageFont, int]:
+    def _load_font(self, size: int, bold: bool) -> tuple[FreeTypeFont, int]:
         size = max(size, 12)
         if self.font_path:
             try:
@@ -108,29 +111,28 @@ class TextLayoutService:
 
         candidates = []
         if bold:
-            candidates.append("Montserrat-VariableFont_wght.ttf")
-            candidates.append("Montserrat-Bold.ttf")
-            candidates.append("DejaVuSans-Bold.ttf")
-        candidates.append("Montserrat-VariableFont_wght.ttf")
-        candidates.append("Montserrat-Regular.ttf")
-        candidates.append("DejaVuSans.ttf")
+            candidates.append("Roboto-Bold.ttf")
+        else:
+            candidates.append("Roboto-Regular.ttf")
         for candidate in candidates:
             try:
                 if self.fonts_folder:
-                    return ImageFont.truetype(self.fonts_folder / candidate, size=size), size
+                    return ImageFont.truetype(
+                        self.fonts_folder / candidate, size=size
+                    ), size
                 return ImageFont.truetype(candidate, size=size), size
             except OSError:
                 continue
 
-        return ImageFont.load_default(), 12
+        return cast(FreeTypeFont, ImageFont.load_default(size=size)), size
 
     def _build_layout(
         self,
         draw: ImageDraw.ImageDraw,
-        sections: Iterable[Tuple[str, ImageFont.ImageFont, int]],
+        sections: Iterable[tuple[str, FreeTypeFont, int]],
         max_width: int,
-    ) -> Tuple[list[Tuple[str, ImageFont.ImageFont, int, int, int]], int, int]:
-        lines: list[Tuple[str, ImageFont.ImageFont, int, int, int]] = []
+    ) -> tuple[list[tuple[str, FreeTypeFont, int, int, int]], int, int]:
+        lines: list[tuple[str, FreeTypeFont, int, int, int]] = []
         block_width = 0
         block_height = 0
         sections_list = list(sections)
@@ -152,7 +154,7 @@ class TextLayoutService:
     def _wrap_text(
         self,
         text: str,
-        font: ImageFont.ImageFont,
+        font: FreeTypeFont,
         max_width: int,
         draw: ImageDraw.ImageDraw,
     ) -> list[str]:
@@ -178,12 +180,12 @@ class TextLayoutService:
         self,
         draw: ImageDraw.ImageDraw,
         text: str,
-        font: ImageFont.ImageFont,
-    ) -> Tuple[int, int]:
+        font: FreeTypeFont,
+    ) -> tuple[int, int]:
         bbox = draw.textbbox((0, 0), text, font=font)
-        return bbox[2] - bbox[0], bbox[3] - bbox[1]
+        return int(bbox[2] - bbox[0]), int(bbox[3] - bbox[1])
 
-    def _parse_position(self, text_position: str | None) -> Tuple[str, str]:
+    def _parse_position(self, text_position: str | None) -> tuple[str, str]:
         if not text_position:
             return "center", "center"
         tokens = text_position.strip().lower().split()
