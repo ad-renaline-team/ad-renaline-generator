@@ -57,15 +57,20 @@ class TextLayoutService:
             raise ValueError("at least one text section must be provided")
 
         vert_align, horiz_align = self._parse_position(text_position)
+
+        bg_pad = int(max(20, min(width, height) * 0.03))
+        bg_radius = int(min(width, height) * 0.015)
+
         block_x = self._aligned_position(width, block_width, padding, horiz_align)
         block_y = self._aligned_position(height, block_height, padding, vert_align)
 
-        bg_pad = int(max(12, min(width, height) * 0.015))
-        bg_left = max(0, block_x - bg_pad)
-        bg_top = max(0, block_y - bg_pad)
-        bg_right = min(width, block_x + block_width + bg_pad)
-        bg_bottom = min(height, block_y + block_height + bg_pad)
-        bg_radius = int(min(width, height) * 0.015)
+        bg_pad_top = int(bg_pad * 0.6)
+        bg_pad_bottom = bg_pad
+
+        bg_left = block_x - bg_pad
+        bg_top = block_y - bg_pad_top
+        bg_right = block_x + block_width + bg_pad
+        bg_bottom = block_y + block_height + bg_pad_bottom
 
         overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
         overlay_draw = ImageDraw.Draw(overlay)
@@ -198,8 +203,12 @@ class TextLayoutService:
         block_height = 0
         sections_list = list(sections)
         for section_index, (text, font, size) in enumerate(sections_list):
-            line_gap = max(int(size * 0.3), 4)
-            section_gap = max(int(size * 0.8), 10)
+            if section_index == 0:
+                line_gap = max(int(size * 0.1), 3)
+                section_gap = max(int(size * 0.3), 6)
+            else:
+                line_gap = max(int(size * 0.3), 4)
+                section_gap = max(int(size * 0.8), 12)
             wrapped_lines = self._wrap_text(text, font, max_width, draw)
             is_last_section = section_index == len(sections_list) - 1
             for line_index, line in enumerate(wrapped_lines):
@@ -302,9 +311,8 @@ class TextLayoutService:
         align: str,
     ) -> int:
         if align == "top" or align == "left":
-            position = padding
+            return padding
         elif align == "bottom" or align == "right":
-            position = canvas_size - padding - block_size
+            return canvas_size - padding - block_size
         else:
-            position = int((canvas_size - block_size) / 2)
-        return max(padding, min(position, canvas_size - padding - block_size))
+            return int((canvas_size - block_size) / 2)
