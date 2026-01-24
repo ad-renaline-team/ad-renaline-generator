@@ -33,11 +33,24 @@ from .comfyui_transport import ComfyUITransport
 
 @dataclass
 class QueuePromptResponse:
+    """Structured response for a queued ComfyUI prompt."""
+
     prompt_id: str
     raw_response: dict[str, Any] = field(repr=False)
 
     @classmethod
     def from_response(cls, response: dict[str, Any]) -> "QueuePromptResponse":
+        """Parse and validate a queue response payload.
+
+        Args:
+            response: JSON response from the ComfyUI /prompt endpoint.
+
+        Returns:
+            QueuePromptResponse containing the prompt_id and raw payload.
+
+        Raises:
+            ComfyUIProtocolError: If the response is missing or invalid.
+        """
         if not isinstance(response, dict):
             raise ComfyUIProtocolError(f"Expected dict response, got {type(response)}")
 
@@ -50,6 +63,8 @@ class QueuePromptResponse:
 
 @dataclass
 class CompletionResult:
+    """Result metadata for a completed prompt execution."""
+
     prompt_id: str
     history: dict[str, Any]
     completed_at: datetime
@@ -58,13 +73,16 @@ class CompletionResult:
 
     @property
     def is_success(self) -> bool:
+        """Return True if the prompt has output images in history."""
         return bool(self.history.get(self.prompt_id, {}).get("outputs"))
 
     @property
     def output_images(self) -> list[str]:
+        """Return output image paths extracted from history."""
         return _extract_output_image_paths(self.history, self.prompt_id)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the result to a JSON-friendly dictionary."""
         return {
             "prompt_id": self.prompt_id,
             "history": self.history,
@@ -77,6 +95,8 @@ class CompletionResult:
 
 
 class WaitMode(Enum):
+    """Waiting strategy for prompt completion."""
+
     AUTO = "auto"
     WEBSOCKET = "ws"
     POLLING = "poll"
@@ -100,6 +120,8 @@ __all__ = [
 
 
 class ComfyUIClient:
+    """High-level client for interacting with a ComfyUI server."""
+
     def __init__(
         self,
         server_address: str = "127.0.0.1:8188",  # ComfyUI default port
@@ -107,6 +129,14 @@ class ComfyUIClient:
         poll_interval: float = 0.5,
         default_wait_timeout: Optional[float] = 300.0,
     ):
+        """Initialize the ComfyUI client configuration.
+
+        Args:
+            server_address: Host and port for ComfyUI (default: 127.0.0.1:8188).
+            http_timeout: Timeout for HTTP requests in seconds.
+            poll_interval: Polling interval for queue checks in seconds.
+            default_wait_timeout: Default timeout for waiting on completion.
+        """
         self.server_address = server_address
         self.protocol = "http"
         self.ws_protocol = "ws"
@@ -122,6 +152,19 @@ class ComfyUIClient:
         )
 
     def queue_prompt(self, workflow: dict[str, Any]) -> QueuePromptResponse:
+        """Submit a workflow to ComfyUI for execution.
+
+        Args:
+            workflow: ComfyUI workflow JSON structure.
+
+        Returns:
+            QueuePromptResponse with prompt_id and raw response.
+
+        Raises:
+            ComfyUIProtocolError: If the workflow or response is invalid.
+            ComfyUIRequestError: If ComfyUI returns an HTTP error.
+            ComfyUIConnectionError: If the server is unreachable.
+        """
         url = self._transport.build_url("prompt")
         payload = {"prompt": workflow, "client_id": self.client_id}
 
@@ -134,9 +177,11 @@ class ComfyUIClient:
         return QueuePromptResponse.from_response(response)
 
     def get_history(self, prompt_id: str) -> dict[str, Any]:
+        """Fetch ComfyUI history for a specific prompt."""
         return self._transport.request_json(self._transport.build_url(f"history/{prompt_id}"))
 
     def get_queue(self) -> dict[str, Any]:
+        """Fetch the current ComfyUI queue state."""
         return self._transport.request_json(self._transport.build_url("queue"))
 
     def wait_for_completion(
@@ -146,6 +191,22 @@ class ComfyUIClient:
         timeout: Optional[float] = None,
         on_progress: Optional[ProgressCallback] = None,
     ) -> CompletionResult:
+        """Wait until a prompt completes and return the result metadata.
+
+        Args:
+            prompt_id: Prompt identifier returned by queue_prompt.
+            mode: Waiting strategy (auto, websocket, or polling).
+            timeout: Maximum wait time in seconds.
+            on_progress: Optional callback invoked with progress updates.
+
+        Returns:
+            CompletionResult with timing, history, and output paths.
+
+        Raises:
+            ComfyUITimeoutError: If the wait exceeds the timeout.
+            ComfyUIConnectionError: If the server is unreachable.
+            ComfyUIRequestError: If ComfyUI returns an HTTP error.
+        """
         if timeout is None:
             timeout = self.default_wait_timeout
         if timeout is None:
@@ -181,6 +242,19 @@ class ComfyUIClient:
         timeout: Optional[float],
         poll_interval: float = 0.2,
     ) -> dict[str, Any]:
+        """Wait until history contains the prompt_id.
+
+        Args:
+            prompt_id: Prompt identifier to wait for.
+            timeout: Maximum wait time in seconds.
+            poll_interval: Sleep duration between checks.
+
+        Returns:
+            History response including the prompt entry.
+
+        Raises:
+            ComfyUITimeoutError: If history is not ready before timeout.
+        """
         start_time = time.time()
         effective_timeout = 5.0 if timeout is None else max(0.0, timeout)
 
@@ -211,6 +285,21 @@ class ComfyUIClient:
         raise_on_error: bool = False,
         errors: Optional[list[str]] = None,
     ) -> list[str]:
+        """Download output images from a history payload.
+
+        Args:
+            history: ComfyUI history response.
+            prompt_id: Prompt identifier to extract output images for.
+            output_dir: Target directory for downloaded files.
+            overwrite: Whether to overwrite existing files.
+            retries: Number of download attempts per image.
+            retry_delay: Delay between retries in seconds.
+            raise_on_error: Whether to raise on download failure.
+            errors: Optional list to append error messages.
+
+        Returns:
+            List of local file paths for downloaded images.
+        """
         return _download_output_images(
             transport=self._transport,
             history=history,
@@ -230,6 +319,23 @@ class ComfyUIClient:
         endpoint: str = "upload/image",
         overwrite: bool = True,
     ) -> dict[str, Any]:
+        """Upload an image file to ComfyUI.
+
+        Args:
+            file_path: Path to a local image file.
+            subfolder: Target subfolder inside ComfyUI input storage.
+            endpoint: Upload endpoint path.
+            overwrite: Whether to overwrite an existing file.
+
+        Returns:
+            Parsed JSON response describing the upload.
+
+        Raises:
+            FileNotFoundError: If file_path does not exist.
+            ComfyUIRequestError: If ComfyUI returns an HTTP error.
+            ComfyUIConnectionError: If the server is unreachable.
+            ComfyUIProtocolError: If the response body is invalid JSON.
+        """
         path = Path(file_path)
         return self._transport.upload_image(
             file_path=path,
@@ -244,6 +350,20 @@ class ComfyUIClient:
         timeout: Optional[float],
         on_progress: Optional[ProgressCallback] = None,
     ) -> dict[str, Any]:
+        """Wait for completion using ComfyUI WebSocket updates.
+
+        Args:
+            prompt_id: Prompt identifier to wait for.
+            timeout: Maximum wait time in seconds.
+            on_progress: Optional callback invoked with progress updates.
+
+        Returns:
+            History response including the prompt entry.
+
+        Raises:
+            ComfyUIConnectionError: If WebSocket support is unavailable.
+            ComfyUITimeoutError: If the wait exceeds the timeout.
+        """
         if websocket is None:
             raise ComfyUIConnectionError("WebSocket library not available")
 
@@ -308,6 +428,19 @@ class ComfyUIClient:
         timeout: Optional[float],
         on_progress: Optional[ProgressCallback] = None,
     ) -> dict[str, Any]:
+        """Wait for completion by polling the queue and history.
+
+        Args:
+            prompt_id: Prompt identifier to wait for.
+            timeout: Maximum wait time in seconds.
+            on_progress: Optional callback invoked with queue position updates.
+
+        Returns:
+            History response including the prompt entry.
+
+        Raises:
+            ComfyUITimeoutError: If the wait exceeds the timeout.
+        """
         start_time = time.time()
         last_progress_time = start_time
 
@@ -353,6 +486,29 @@ def run_workflow(
     download_dir: Optional[str | Path] = None,
     download_overwrite: bool = False,
 ) -> dict[str, Any]:
+    """Run a workflow JSON file against a ComfyUI server.
+
+    Args:
+        workflow_path: Path to the workflow JSON file.
+        server_address: Host and port of ComfyUI.
+        wait: Whether to wait for completion.
+        wait_mode: Waiting strategy (auto, websocket, or polling).
+        wait_timeout: Maximum wait time in seconds.
+        on_progress: Optional callback for progress updates.
+        download_images: Whether to download output images.
+        download_dir: Optional directory for downloaded images.
+        download_overwrite: Whether to overwrite existing images.
+
+    Returns:
+        Dictionary containing prompt_id, history, and output image paths.
+
+    Raises:
+        FileNotFoundError: If workflow_path does not exist.
+        ComfyUIRequestError: If ComfyUI returns an HTTP error.
+        ComfyUIConnectionError: If the server is unreachable.
+        ComfyUIProtocolError: If ComfyUI returns invalid JSON.
+        ComfyUITimeoutError: If waiting for completion times out.
+    """
     workflow_path = Path(workflow_path)
 
     if not workflow_path.exists():

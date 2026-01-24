@@ -1,3 +1,4 @@
+"""Utilities for parsing ComfyUI history responses safely."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,14 +11,14 @@ logger = setup_logger(__name__, "comfyui")
 
 
 def _extract_output_image_paths(history: dict[str, Any], prompt_id: str) -> list[str]:
-    """
-    Convert ComfyUI history outputs into absolute-ish paths on the backend host,
-    using OUTPUT_IMAGES_DIR from config.
+    """Extract output image paths from a history response.
 
-    ComfyUI usually returns items like:
-      history[prompt_id]["outputs"][<node_id>]["images"] = [
-        {"filename": "...png", "subfolder": "...", "type": "output"}
-      ]
+    Args:
+        history: Full history response from ComfyUI.
+        prompt_id: Prompt identifier to extract outputs for.
+
+    Returns:
+        List of resolved output image paths under settings.OUTPUT_IMAGES_DIR.
     """
     result: list[str] = []
     output_dir = Path(settings.OUTPUT_IMAGES_DIR)
@@ -38,6 +39,15 @@ def _extract_output_image_paths(history: dict[str, Any], prompt_id: str) -> list
 
 
 def _iter_history_images(history: dict[str, Any], prompt_id: str) -> list[dict[str, str]]:
+    """Iterate normalized image entries from a history payload.
+
+    Args:
+        history: Full history response from ComfyUI.
+        prompt_id: Prompt identifier to extract outputs for.
+
+    Returns:
+        List of dicts with keys: filename, subfolder, type.
+    """
     prompt_entry = history.get(prompt_id, {})
     outputs = prompt_entry.get("outputs", {})
     if not isinstance(outputs, dict):
@@ -69,6 +79,14 @@ def _iter_history_images(history: dict[str, Any], prompt_id: str) -> list[dict[s
 
 
 def _sanitize_filename(filename: str) -> Optional[str]:
+    """Validate and sanitize a single filename.
+
+    Args:
+        filename: Candidate filename from ComfyUI output metadata.
+
+    Returns:
+        The filename if safe; otherwise None.
+    """
     if not isinstance(filename, str) or not filename:
         return None
     if filename in (".", ".."):
@@ -79,6 +97,14 @@ def _sanitize_filename(filename: str) -> Optional[str]:
 
 
 def _safe_subfolder(subfolder: str) -> Optional[Path]:
+    """Normalize and validate a subfolder path fragment.
+
+    Args:
+        subfolder: Raw subfolder string from ComfyUI.
+
+    Returns:
+        Safe Path instance (possibly empty) or None if unsafe.
+    """
     if not isinstance(subfolder, str):
         return None
     if not subfolder:
@@ -99,6 +125,16 @@ def _safe_subfolder(subfolder: str) -> Optional[Path]:
 
 
 def _build_output_path(output_dir: Path, filename: str, subfolder: str) -> Optional[Path]:
+    """Construct a safe output path under the given directory.
+
+    Args:
+        output_dir: Base directory for output images.
+        filename: Output filename from ComfyUI.
+        subfolder: Subfolder relative to output_dir.
+
+    Returns:
+        Full output path if safe; otherwise None.
+    """
     safe_filename = _sanitize_filename(filename)
     safe_subfolder = _safe_subfolder(subfolder)
     if safe_filename is None or safe_subfolder is None:

@@ -1,3 +1,4 @@
+"""Download helpers for fetching ComfyUI output images."""
 from __future__ import annotations
 
 import time
@@ -24,6 +25,26 @@ def download_output_images(
     raise_on_error: bool = False,
     errors: Optional[list[str]] = None,
 ) -> list[str]:
+    """Download generated images for a prompt from ComfyUI history.
+
+    Args:
+        transport: Transport layer used to build URLs and fetch files.
+        history: ComfyUI history payload for the prompt.
+        prompt_id: Prompt identifier used in the history response.
+        output_dir: Target directory; defaults to settings.OUTPUT_IMAGES_DIR.
+        overwrite: Whether to overwrite existing files on disk.
+        retries: Maximum number of download attempts per image.
+        retry_delay: Sleep duration between retries in seconds.
+        raise_on_error: Whether to raise on download failures.
+        errors: Optional list to append human-readable error messages.
+
+    Returns:
+        List of file paths to downloaded (or existing) images.
+
+    Raises:
+        ComfyUIConnectionError: If the server is unreachable and raise_on_error is True.
+        ComfyUIRequestError: If ComfyUI returns an HTTP error and raise_on_error is True.
+    """
     output_dir_path = Path(output_dir) if output_dir else Path(settings.OUTPUT_IMAGES_DIR)
     output_dir_path.mkdir(parents=True, exist_ok=True)
 

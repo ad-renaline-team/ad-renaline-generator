@@ -1,3 +1,4 @@
+"""Local Stable Diffusion image generation helpers."""
 import time
 import torch
 import os
@@ -12,7 +13,7 @@ _pipe = None
 
 @dataclass
 class GenerationParams:
-    """Параметры генерации изображения"""
+    """Parameters for a local image generation run."""
     prompt: str = "beautiful sunset, texture, high quality, no text"
     negative_prompt: str = "people, face, body, nude, text, letters, watermark, logo, low quality, blurry, noisy, grain"
     steps: int = 25
@@ -25,7 +26,7 @@ class GenerationParams:
 
 @dataclass
 class GenerationResult:
-    """Результат генерации изображения"""
+    """Result payload for a local image generation run."""
     success: bool = False
     image_path: Optional[str] = None
     generation_time: float = 0.0
@@ -40,7 +41,14 @@ class GenerationResult:
 
 
 def load_model(device: str = "cpu") -> StableDiffusionPipeline:
-    """Загрузка и кэширование модели"""
+    """Load and cache the Stable Diffusion pipeline.
+
+    Args:
+        device: Torch device to move the model to.
+
+    Returns:
+        Loaded StableDiffusionPipeline instance.
+    """
     global _pipe
 
     if _pipe is None:
@@ -64,6 +72,22 @@ def generate_image(
         output_dir: str = "output",
         device: str = "cpu"
 ) -> GenerationResult:
+    """Generate an image using a local Stable Diffusion pipeline.
+
+    Args:
+        prompt: Positive text prompt.
+        negative_prompt: Negative text prompt.
+        steps: Number of inference steps (clamped to 15-50).
+        guidance_scale: CFG guidance scale (clamped to 5.0-15.0).
+        width: Output image width (rounded to multiples of 8).
+        height: Output image height (rounded to multiples of 8).
+        seed: Optional random seed for deterministic output.
+        output_dir: Directory to write generated images.
+        device: Torch device to run inference on.
+
+    Returns:
+        GenerationResult containing status, output path, and metadata.
+    """
 
     # Валидация параметров
     steps = max(15, min(50, steps))
@@ -127,7 +151,11 @@ def generate_image(
 
 
 def get_user_input() -> GenerationParams:
-    """Интерактивное получение параметров от пользователя"""
+    """Interactively collect generation parameters from the user.
+
+    Returns:
+        GenerationParams populated from CLI input.
+    """
     print("=== Генератор изображений с Stable Diffusion ===\n")
 
     prompt = input("Введите промпт (описание изображения): ").strip()
@@ -178,7 +206,7 @@ def get_user_input() -> GenerationParams:
 
 
 def main():
-    """Точка входа для интерактивного тестирования"""
+    """Run an interactive CLI demo for local generation."""
     params = get_user_input()
 
     print("\n" + "=" * 50)

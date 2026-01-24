@@ -39,6 +39,15 @@ class OutputError(WorkflowBuilderError):
 
 
 def _safe_slug(value: str, max_len: int = 80) -> str:
+    """Normalize a string into a filesystem-safe slug.
+
+    Args:
+        value: Input string to slugify.
+        max_len: Maximum length for the slug.
+
+    Returns:
+        A lowercase slug containing letters, digits, underscores, or dashes.
+    """
     value = value.strip().lower()
     value = re.sub(r"\s+", "_", value)
     value = re.sub(r"[^a-z0-9_\-]+", "", value)
@@ -46,6 +55,19 @@ def _safe_slug(value: str, max_len: int = 80) -> str:
 
 
 def _load_json_file(file_path: Path, error_class: type[Exception], context: str) -> dict[str, Any]:
+    """Load JSON from disk with structured error handling.
+
+    Args:
+        file_path: Path to the JSON file.
+        error_class: Exception class to raise on errors.
+        context: Human-readable description for logging/error messages.
+
+    Returns:
+        Parsed JSON data as a dict.
+
+    Raises:
+        Exception: Re-raised as error_class on IO or JSON parsing failures.
+    """
     logger.debug(f"Loading {context}: {file_path}")
 
     if not file_path.exists():
@@ -67,6 +89,19 @@ def _load_json_file(file_path: Path, error_class: type[Exception], context: str)
 
 
 def _validate_inputs(scenario: str, prompt: str, negative_prompt: str) -> str:
+    """Validate workflow input parameters and normalize scenario.
+
+    Args:
+        scenario: Workflow scenario name.
+        prompt: Positive prompt text.
+        negative_prompt: Negative prompt text.
+
+    Returns:
+        Normalized scenario string.
+
+    Raises:
+        ParametersFileError: If any parameter is missing or invalid.
+    """
     if not isinstance(scenario, str) or not scenario.strip():
         raise ParametersFileError("Parameter 'scenario' must be a non-empty string")
 
@@ -84,6 +119,18 @@ def _validate_inputs(scenario: str, prompt: str, negative_prompt: str) -> str:
 
 
 def _find_node_by_type(workflow: dict[str, Any], node_type: str) -> str:
+    """Find the first node id matching a ComfyUI node class type.
+
+    Args:
+        workflow: Parsed workflow dictionary.
+        node_type: ComfyUI class_type to search for.
+
+    Returns:
+        Node id as a string.
+
+    Raises:
+        TemplateFileError: If no matching node is found.
+    """
     for node_id, node_data in workflow.items():
         if isinstance(node_data, dict) and node_data.get("class_type") == node_type:
             return str(node_id)
@@ -91,6 +138,15 @@ def _find_node_by_type(workflow: dict[str, Any], node_type: str) -> str:
 
 
 def _find_nodes_by_type(workflow: dict[str, Any], node_type: str) -> list[str]:
+    """Find all node ids matching a ComfyUI node class type.
+
+    Args:
+        workflow: Parsed workflow dictionary.
+        node_type: ComfyUI class_type to search for.
+
+    Returns:
+        List of matching node ids as strings.
+    """
     ids: list[str] = []
     for node_id, node_data in workflow.items():
         if isinstance(node_data, dict) and node_data.get("class_type") == node_type:
@@ -124,6 +180,11 @@ def build_workflow(
 
     Returns:
         Path to saved workflow file.
+
+    Raises:
+        ParametersFileError: If inputs are missing or invalid.
+        TemplateFileError: If the template structure is invalid.
+        OutputError: If the workflow cannot be written to disk.
     """
     if not output_path or not isinstance(output_path, str) or not output_path.strip():
         raise ParametersFileError("Parameter 'output_path' cannot be empty")
