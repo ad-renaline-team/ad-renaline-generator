@@ -145,6 +145,13 @@ export const App = () => {
     <div className="min-h-screen min-w-full bg-linear-to-br from-background via-background to-secondary/20">
       <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 md:py-12 max-w-6xl app-content">
         <div className="app-hero">
+          <div className="app-hero-logo-wrap">
+            <img
+              src="/ad-renaline-team.png"
+              alt="Ad-renaline logo"
+              className="app-hero-logo"
+            />
+          </div>
           <span className="app-hero-text">[AD]:RENALINE GENERATOR</span>
         </div>
         <div className="app-body">
