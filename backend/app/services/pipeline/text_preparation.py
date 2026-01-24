@@ -84,10 +84,10 @@ class TextPreparationService:
                     return cached
 
             return PreparedText(
-                base_title="Sample Title",
-                base_subtitle="Sample Subtitle",
-                base_body="Sample body text.",
-                text_position="bottom",
+                base_title="",
+                base_subtitle="",
+                base_body="",
+                text_position="center",
                 translations={},
             )
 
