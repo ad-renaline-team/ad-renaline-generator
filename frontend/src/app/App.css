@@ -240,3 +240,191 @@
     background-position: 100% 100%;
   }
 }
+
+.language-panel {
+  max-height: 240px;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    max-height 320ms ease,
+    opacity 200ms ease,
+    transform 200ms ease,
+    margin 200ms ease,
+    visibility 0s;
+  visibility: visible;
+}
+
+.language-panel--hidden {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  margin-top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    max-height 280ms ease,
+    opacity 200ms ease,
+    transform 200ms ease,
+    margin 200ms ease,
+    visibility 0s linear 200ms;
+}
+
+.app-tabs-list {
+  position: relative;
+  overflow: hidden;
+}
+
+.app-tabs-list::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: var(--pill-left, 3px);
+  width: var(--pill-width, calc((100% - 6px) / 2));
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  transition: left 240ms ease, width 240ms ease;
+  opacity: 1;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.app-tabs-list [data-slot="tabs-trigger"] {
+  position: relative;
+  z-index: 1;
+}
+
+.app-tabs-list [data-slot="tabs-trigger"][data-state="active"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.step-panel {
+  animation: step-panel-in 220ms ease;
+}
+
+@keyframes step-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.preview-dialog-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preview-dialog-panel {
+  width: min(95vw, 48rem);
+  max-height: 90vh;
+  padding: 12px;
+  padding-top: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--background);
+  box-shadow: 0 18px 48px rgba(5, 8, 16, 0.35);
+  position: relative;
+}
+
+.preview-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  height: 32px;
+  width: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.6);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 150ms ease, opacity 150ms ease;
+  opacity: 0.85;
+}
+
+.preview-dialog-close:hover {
+  opacity: 1;
+  background: rgba(15, 23, 42, 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-panel,
+  .preview-dialog[data-state="open"],
+  .preview-dialog[data-state="closed"] {
+    animation: none;
+  }
+}
+
+.app-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.app-hero-logo-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 170px;
+  height: 170px;
+}
+
+.app-hero-logo-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(120, 180, 255, 0.28), transparent 65%),
+    radial-gradient(circle at 50% 60%, rgba(200, 235, 255, 0.2), transparent 70%);
+  filter: blur(12px);
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.app-hero-logo {
+  width: 170px;
+  height: 170px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.35));
+}
+
+.app-hero-text {
+  font-weight: 600;
+  font-size: clamp(18px, 3.9vw, 38px);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 255, 0.9);
+  white-space: nowrap;
+}
+
+.app-content {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.app-main {
+  margin-top: 8px;
+}
