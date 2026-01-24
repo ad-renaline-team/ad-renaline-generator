@@ -1,10 +1,12 @@
 import mimetypes
+import shutil
 from pathlib import Path
 
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 
 from app.core.celery_app import celery_app
+from app.core.config import settings
 from app.core.redis_client import get_redis
 from app.schemas.job import Job
 from app.services.pipeline.celery_tasks import generate_ad_image
@@ -19,6 +21,11 @@ async def create_job(
         await redis.delete(f"decomposer_history:{uid}")
         await redis.delete(f"copywriter_history:{uid}")
         await redis.delete(f"prepared_text:{uid}")
+        await redis.delete(f"base_images:{uid}")
+
+        base_images_path = settings.BASE_IMAGES_DIR / uid
+        if base_images_path.exists():
+            shutil.rmtree(base_images_path)
 
     languages = job.languages
     images_count = 3

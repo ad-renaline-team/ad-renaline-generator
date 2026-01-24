@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import shutil
 from pathlib import Path
 
+from app.core.config import settings
 from app.core.logger_config import setup_logger
 from app.core.redis_client import get_redis
 from app.services.comfy.orchestrator import GenerationOrchestrator
@@ -42,6 +44,22 @@ async def _load_history(uid: str, key_prefix: str) -> list[dict] | None:
 async def _save_history(uid: str, key_prefix: str, history: list[dict]) -> None:
     redis = get_redis()
     await redis.set(f"{key_prefix}:{uid}", json.dumps(history, ensure_ascii=False))
+
+
+async def _load_base_images(uid: str) -> dict[str, str] | None:
+    redis = get_redis()
+    raw = await redis.get(f"base_images:{uid}")
+    if raw:
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+async def _save_base_images(uid: str, paths: dict[str, str]) -> None:
+    redis = get_redis()
+    await redis.set(f"base_images:{uid}", json.dumps(paths, ensure_ascii=False))
 
 
 class GenerationService:
@@ -172,7 +190,7 @@ class GenerationService:
 
         image_prompt = decomposed.image_prompt
         image_negative = decomposed.image_negative
-        text_prompt = decomposed.text_prompt  # <-- убрали `or ""`
+        text_prompt = decomposed.text_prompt
 
         logger.info(f"Image prompt: {image_prompt}")
         logger.info(f"Negative prompt: {image_negative}")
@@ -185,20 +203,93 @@ class GenerationService:
         if not text_prompt:
             logger.info("Empty text_prompt; using cached or placeholder copy")
 
+        skip_generation = not image_prompt or not image_prompt.strip()
+        cached_base_images = None
+        if skip_generation and req.uid:
+            cached_base_images = asyncio.run(_load_base_images(req.uid))
+            if not cached_base_images:
+                raise RuntimeError("No image_prompt and no cached base images")
+
         image_paths: list[str] = []
+        new_base_images: dict[str, str] = {}
+
         for idx, lang in enumerate(target_languages, start=1):
-            out_path = self._render_one(
-                req=req,
-                idx=idx,
-                lang=lang,
-                image_prompt=image_prompt,
-                image_negative=image_negative,
-                prepared=prepared,
-                seed=base_seed + idx,
-            )
+            out_path = self.out_dir / f"{req.output_prefix}_{idx}.png"
+
+            if skip_generation:
+                cached_path = cached_base_images.get(str(idx))
+                if not cached_path or not Path(cached_path).exists():
+                    raise RuntimeError(f"Cached base image not found for index {idx}")
+                shutil.copy2(cached_path, out_path)
+            else:
+                self._generate_image(
+                    req=req,
+                    idx=idx,
+                    out_path=out_path,
+                    image_prompt=image_prompt,
+                    image_negative=image_negative,
+                    seed=base_seed + idx,
+                )
+                if req.uid:
+                    base_path = self._save_base_image(req.uid, idx, out_path)
+                    new_base_images[str(idx)] = str(base_path)
+
+            text_title, text_subtitle, text_body = self._select_text(prepared, lang)
+            try:
+                self.layout.apply_text(
+                    image_path=str(out_path),
+                    text_title=text_title,
+                    text_subtitle=text_subtitle,
+                    text_body=text_body,
+                    text_position=prepared.text_position,
+                    output_path=str(out_path),
+                )
+            except ValueError:
+                logger.info("No text returned from copywriter; skipping layout")
+
             image_paths.append(str(out_path))
 
+        if new_base_images and req.uid:
+            asyncio.run(_save_base_images(req.uid, new_base_images))
+
         return GenerateResult(image_paths=image_paths)
+
+    def _generate_image(
+        self,
+        req: GenerateRequest,
+        idx: int,
+        out_path: Path,
+        image_prompt: str,
+        image_negative: str | None,
+        seed: int,
+    ) -> None:
+        res = self.orchestrator.generate(
+            params={
+                "prompt": image_prompt,
+                "negative_prompt": image_negative or "label, text",
+                "scenario": req.style,
+            },
+            output_prefix=f"{req.output_prefix}_{idx}",
+            seed=seed,
+        )
+
+        if not res.get("is_success", False):
+            raise RuntimeError(res.get("error") or "generation failed")
+
+        output_images = res.get("output_images") or []
+        if not output_images:
+            raise RuntimeError("generation failed: no output images")
+
+        img_path = output_images[0]
+        if img_path and img_path != str(out_path):
+            Path(img_path).replace(out_path)
+
+    def _save_base_image(self, uid: str, idx: int, source_path: Path) -> Path:
+        base_dir = settings.BASE_IMAGES_DIR / uid
+        base_dir.mkdir(parents=True, exist_ok=True)
+        base_path = base_dir / f"{idx}.png"
+        shutil.copy2(source_path, base_path)
+        return base_path
 
     def _render_one(
         self,
@@ -222,7 +313,7 @@ class GenerationService:
         )
 
         if not res.get("is_success", False):
-            raise RuntimeError(res.error or "generation failed")
+            raise RuntimeError(res.get("error") or "generation failed")
 
         output_images = res.get("output_images") or []
         if not output_images:
@@ -252,11 +343,18 @@ class GenerationService:
         if lang == "ru":
             return prepared.base_title, prepared.base_subtitle, prepared.base_body
         translated = prepared.translations.get(lang)
-        text_title = (
-            translated.text_title if translated else None
-        ) or prepared.base_title
-        text_subtitle = (
-            translated.text_subtitle if translated else None
-        ) or prepared.base_subtitle
-        text_body = (translated.text_body if translated else None) or prepared.base_body
+        if isinstance(translated, dict):
+            text_title = translated.get("text_title") or prepared.base_title
+            text_subtitle = translated.get("text_subtitle") or prepared.base_subtitle
+            text_body = translated.get("text_body") or prepared.base_body
+        else:
+            text_title = (
+                translated.text_title if translated else None
+            ) or prepared.base_title
+            text_subtitle = (
+                translated.text_subtitle if translated else None
+            ) or prepared.base_subtitle
+            text_body = (
+                translated.text_body if translated else None
+            ) or prepared.base_body
         return text_title, text_subtitle, text_body

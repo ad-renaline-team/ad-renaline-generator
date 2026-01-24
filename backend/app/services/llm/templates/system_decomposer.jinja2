@@ -93,6 +93,10 @@ For EDIT requests affecting ONLY visuals (no text modifiers like "короче",
 - Update image_prompt/image_negative as needed
 - Output empty string for text_prompt — this signals "keep existing copy unchanged"
 
+For EDIT requests affecting ONLY text (modifiers: "короче", "дерзче", "другой текст", etc., without visual changes):
+- Output empty string for image_prompt and image_negative — this signals "keep existing image unchanged"
+- Output text_prompt with modifiers appended to previous facts
+
 For EDIT requests affecting text (modifiers: "короче", "длиннее", "дерзче", "другой вариант текста", etc.):
 - Output text_prompt with modifiers appended to previous facts
 
@@ -188,6 +192,22 @@ INPUT: "сделай поярче и добавь людей на фон"
 }
 ```
 NOTE: text_prompt empty because user requested only visual changes — copywriter will preserve existing text.
+
+## EDIT request — text only
+```
+PREVIOUS STATE:
+- image_prompt: "high quality, detailed, professional, cozy coffee shop interior, warm lighting"
+- text_prompt: "кофейня Бодрое Утро; кофе от 150р"
+
+INPUT: "текст сделай покороче и подерзче"
+
+{
+  "image_prompt": "",
+  "image_negative": "",
+  "text_prompt": "кофейня Бодрое Утро; кофе от 150р; короче; дерзче"
+}
+```
+NOTE: image fields empty because user requested only text changes — image generation will be skipped.
 
 ## Style override
 ```
