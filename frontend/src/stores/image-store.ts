@@ -1,18 +1,22 @@
 
-import type { GeneratingStatus } from "@/contracts/jobs-contract"
+import type { GeneratingStatus, MODE } from "@/contracts/jobs-contract"
 import { create, } from "zustand"
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 type ImgState = {
     jobId: string | null
-    imgUrl: string | null
+    mode: MODE
+    selectedImageIdx: number | null
+    imgsUrls: string[] | null
     status: GeneratingStatus
     isLoading: boolean
 }
 
 type ImgAction = {
     setJobId: (jobId: string | null) => void
-    setImgUrl: (imgUrl: string | null) => void
+    setMode: (mode: MODE) => void
+    setSelectedImageIdx: (selectedImageIdx: number) => void
+    setImgsUrls: (imgUrl: string[] | null) => void
     setStatus: (status: GeneratingStatus) => void
     setIsLoading: (isLoading: boolean) => void
 }
@@ -20,13 +24,17 @@ type ImgAction = {
 export const useImageStore = create<ImgState & ImgAction>()(
     persist(
         (set) => ({
-            imgUrl: null,
+            imgsUrls: null,
+            mode: "default",
+            selectedImageIdx: null,
             jobId: null,
             status: "none",
             isLoading: false,
             setStatus: (status) => set({ status }),
+            setMode: (mode) => set({ mode }),
+            setSelectedImageIdx: (selectedImageIdx) => set({ selectedImageIdx }),
             setJobId: (jobId) => set({ jobId }),
-            setImgUrl: (imgUrl) => set({ imgUrl, }),
+            setImgsUrls: (imgsUrls) => set({ imgsUrls }),
             setIsLoading: (isLoading) => set({ isLoading }),
         }),
         {
