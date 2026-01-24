@@ -2,13 +2,26 @@ import type { CreateJobReq, CreateJobRes, GetJobStatusReq, GetJobStatusRes } fro
 import { API_CONFIG } from "@/config/api-config";
 import api from "@/lib/api";
 
+type CreateJobOptions = {
+    retry?: boolean;
+    storiesMode?: boolean;
+};
+
+const buildCreateUrl = ({ retry, storiesMode }: CreateJobOptions = {}) => {
+    const params = new URLSearchParams();
+    if (retry) params.set("retry", "true");
+    if (storiesMode) params.set("stories_mode", "true");
+    const query = params.toString();
+    return query ? `${API_CONFIG.createJob()}?${query}` : API_CONFIG.createJob();
+};
+
 export const jobsService = {
-    async createJob(data: CreateJobReq): Promise<CreateJobRes> {
-        return await api.post<CreateJobRes>(API_CONFIG.createJob(), data)
+    async createJob(data: CreateJobReq, options?: CreateJobOptions): Promise<CreateJobRes> {
+        return await api.post<CreateJobRes>(buildCreateUrl(options), data)
     },
 
-    async retryJob(data: CreateJobReq): Promise<CreateJobRes> {
-        return await api.post<CreateJobRes>(API_CONFIG.createJob() + "?retry=true", data)
+    async retryJob(data: CreateJobReq, options?: CreateJobOptions): Promise<CreateJobRes> {
+        return await api.post<CreateJobRes>(buildCreateUrl({ ...options, retry: true }), data)
     },
 
     async getJobStatus(job_id: GetJobStatusReq): Promise<GetJobStatusRes> {
