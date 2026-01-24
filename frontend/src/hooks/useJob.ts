@@ -6,11 +6,15 @@ import { useEffect, useState } from "react"
 export const useJob = () => {
     const {
         jobId,
-        imgUrl,
+        mode,
+        selectedImageIdx,
+        imgsUrls,
         isLoading,
         status,
         setJobId,
-        setImgUrl,
+        setMode,
+        setSelectedImageIdx,
+        setImgsUrls,
         setStatus,
         setIsLoading
     } = useImageStore(state => state)
@@ -23,8 +27,8 @@ export const useJob = () => {
 
                 try {
                     const jobResult = await pollJobStatus(jobId)
-                    if (jobResult.image_url) {
-                        setImgUrl(jobResult.image_url)
+                    if (jobResult.image_paths) {
+                        setImgsUrls(jobResult.image_paths)
                         setStatus("done")
                     }
                 } catch (error) {
@@ -51,7 +55,7 @@ export const useJob = () => {
                     const jobStatus = await jobsService.getJobStatus(jobId)
                     setStatus(jobStatus.status)
 
-                    if (jobStatus.status === "done" && jobStatus.image_url) {
+                    if (jobStatus.status === "done" && jobStatus.image_paths) {
                         clearInterval(pollInterval)
                         resolve(jobStatus)
                     }
@@ -78,12 +82,12 @@ export const useJob = () => {
         setStatus("generating")
 
         try {
-            const createTask = imgUrl && upgrade ? await jobsService.retryJob(data) : await jobsService.createJob(data)
+            const createTask = imgsUrls && upgrade ? await jobsService.retryJob(data) : await jobsService.createJob(data)
             setJobId(createTask.job_id)
             const jobResult = await pollJobStatus(createTask.job_id)
 
-            if (jobResult.image_url) {
-                setImgUrl(jobResult.image_url)
+            if (jobResult.image_paths) {
+                setImgsUrls(jobResult.image_paths)
                 setStatus("done")
             }
 
@@ -99,17 +103,21 @@ export const useJob = () => {
 
     const reset = () => {
         setStatus("none")
-        setImgUrl(null)
+        setImgsUrls(null)
         setError(null)
         setJobId(null)
     }
 
     return {
         status,
-        imgUrl,
+        mode,
+        selectedImageIdx,
+        imgsUrls,
         error,
         isLoading,
         generateImage,
-        reset
+        setMode,
+        setSelectedImageIdx,
+        reset,
     }
 }

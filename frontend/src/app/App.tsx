@@ -1,8 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Sparkles, ImageIcon, Download, Eye } from "lucide-react";
+import {
+  Sparkles,
+  Download,
+  Eye,
+  Pencil,
+  Palette,
+  ArrowLeft,
+  ArrowRight,
+  ImageIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useJob } from "@/hooks/useJob";
@@ -15,196 +23,452 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Palette } from "lucide-react";
-import type { PromptStyle } from "@/contracts/jobs-contract";
-import { PROMPT_STYLES } from "@/lib/constants";
+import type { MODE, PromptStyle, LahguagesOR } from "@/contracts/jobs-contract";
+import { DEFAULT_IMAGE_COUNT, LANGUAGES, PROMPT_STYLES, STEPS, STORIES_LANGUAGES, type Step } from "@/lib/constants";
 import HashLoader from "@/components/shared/HashLoader";
 import { GenerateButton } from "@/components/shared/GenerateButton";
 import { useFile } from "@/hooks/useFile";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const App = () => {
   const [prompt, setPrompt] = useState("");
   const [isOpenDialog, setIsOpenDialog] = useState<boolean>(false);
+  const [selectedPreviewImage, setSelectedPreviewImage] = useState<string | null>(null);
   const [promptStyle, setPromptStyle] = useState<PromptStyle>("concept");
+  const [languages, setLanguages] = useState<LahguagesOR[]>(["ru", "ru", "ru"]);
+  const [currentStep, setCurrentStep] = useState<Step>(1);
 
-  const { imgUrl, generateImage, isLoading } = useJob();
+  const {
+    imgsUrls,
+    mode,
+    selectedImageIdx,
+    generateImage,
+    isLoading,
+    reset,
+    setMode,
+    setSelectedImageIdx,
+  } = useJob();
   const { downloadImage } = useFile();
+
+  const isDefaultMode = mode === "default";
 
   const handleGenerate = async ({ upgrade }: { upgrade: boolean }) => {
     await generateImage(
       {
-        lang: "Русский",
+        languages: isDefaultMode ? languages : STORIES_LANGUAGES,
         prompt: prompt,
         style: promptStyle,
       },
       upgrade,
     );
+    setCurrentStep(3);
+  };
+
+  const handleLanguageChange = (index: number, value: LahguagesOR) => {
+    setLanguages((prev) => {
+      const newLanguages = [...prev];
+      newLanguages[index] = value;
+      return newLanguages;
+    });
+  };
+
+  const handleReset = () => {
+    setPrompt("");
+    setCurrentStep(1);
+    reset();
+  };
+
+  const handleImageClick = (url: string) => {
+    setSelectedPreviewImage(url);
+    setIsOpenDialog(true);
+  };
+
+  const handleImageSelect = (index: number) => {
+    setSelectedImageIdx(index);
+  };
+
+  const handleNextStep = () => {
+    if (currentStep === 1 && prompt.trim()) {
+      setCurrentStep(2);
+    } else if (currentStep === 2) {
+      handleGenerate({ upgrade: false });
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStep === 2) {
+      setCurrentStep(1);
+    } else if (currentStep === 3) {
+      setCurrentStep(2);
+    }
+  };
+
+  const canGoNext = () => {
+    if (currentStep === 1) return prompt.trim().length > 0;
+    if (currentStep === 2) return true;
+    return false;
   };
 
   return (
     <div className="min-h-screen min-w-full bg-linear-to-br from-background via-background to-secondary/20">
-      <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8 md:py-12 lg:py-16">
-        <Card className="py-0 my-0 shadow-2xl border-border/50 overflow-hidden">
-          <CardContent className="p-3 sm:p-4 md:p-8 space-y-4 sm:space-y-6 md:space-y-8">
-            <div className="space-y-2 sm:space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm sm:text-base md:text-lg font-semibold flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  Пример результата
-                </Label>
-              </div>
-              <div className="relative group rounded-xl sm:rounded-2xl overflow-hidden border-2 border-border/50">
-                <div
-                  className={cn(
-                    "w-full flex justify-center items-center",
-                    imgUrl && !isLoading
-                      ? ""
-                      : "min-h-50 sm:min-h-75 md:min-h-100 lg:min-h-125 xl:min-h-137.5",
-                    isLoading && "animate-pulse-blur",
-                  )}
-                >
-                  {isLoading ? (
-                    <HashLoader size={80} />
-                  ) : imgUrl ? (
-                    <img
-                      className="w-full h-auto object-contain"
-                      src={buildUrl(imgUrl)}
-                      alt="Пример сгенерированного изображения"
-                    />
-                  ) : (
-                    <p className="text-base sm:text-lg lg:text-2xl text-center px-4">
-                      Здесь будет ваша картинка
-                    </p>
-                  )}
-                </div>
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 md:py-12 max-w-6xl">
 
-                {imgUrl && (
-                  <div className="flex absolute bottom-2 right-2 sm:bottom-4 sm:right-4 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-300 gap-1 sm:gap-2">
-                    <Button
-                      onClick={() => setIsOpenDialog(true)}
-                      className="cursor-pointer text-xs sm:text-sm"
-                      variant="secondary"
-                      size="sm"
-                    >
-                      <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
-                      <span className="hidden xs:inline">Предпросмотр</span>
-                    </Button>
-                    <Button
-                      className="cursor-pointer text-xs sm:text-sm"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => downloadImage(imgUrl)}
-                    >
-                      <Download className="w-3 h-3 sm:w-4 sm:h-4" />
-                      <span className="hidden xs:inline">Скачать</span>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
+        <div className="flex justify-center mb-4 sm:mb-6">
+          <Tabs
+            value={mode}
+            onValueChange={(val) => setMode(val as MODE)}
+            className="w-auto"
+          >
+            <TabsList className="bg-muted/50 h-9 sm:h-10">
+              <TabsTrigger
+                value="default"
+                className="cursor-pointer text-xs sm:text-sm px-3 sm:px-4"
+              >
+                Обычный
+              </TabsTrigger>
+              <TabsTrigger
+                value="stories"
+                className="cursor-pointer text-xs sm:text-sm px-3 sm:px-4"
+              >
+                Сториз
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
 
-            <div className="space-y-4 sm:space-y-6 md:space-y-8">
-              <div className="grid gap-3 sm:gap-4 md:gap-6">
-                <div className="flex flex-col lg:flex-row justify-between gap-4 lg:gap-6 w-full">
-                  <div className="space-y-2 w-full lg:flex-1">
-                    <Label
-                      htmlFor="description"
-                      className="text-sm sm:text-base md:text-lg font-semibold"
+        <div className="flex flex-col lg:grid lg:grid-cols-[280px_1fr] xl:grid-cols-[320px_1fr] gap-3 sm:gap-4 lg:gap-6">
+          <Card className="py-0 shadow-2xl border-border/50 overflow-hidden h-fit order-1 lg:order-none">
+            <CardContent className="p-0">
+              <div className="flex lg:hidden">
+                {STEPS.map((step, index) => {
+                  const Icon = step.icon;
+                  const isActive = currentStep === step.id;
+                  const isCompleted = currentStep > step.id;
+
+                  return (
+                    <div
+                      key={step.id}
+                      className={cn(
+                        "flex-1 flex flex-col items-center gap-1.5 py-3 px-2 cursor-pointer transition-all duration-200 border-b-2",
+                        isActive
+                          ? "bg-primary/10 border-b-primary"
+                          : isCompleted
+                            ? "bg-muted/30 border-b-primary/50"
+                            : "border-b-transparent",
+                        index !== STEPS.length - 1 && "border-r border-border/30"
+                      )}
+                      onClick={() => {
+                        if (step.id === 1) setCurrentStep(1);
+                        else if (step.id === 2 && prompt.trim()) setCurrentStep(2);
+                        else if (step.id === 3 && imgsUrls) setCurrentStep(3);
+                      }}
                     >
-                      Описание для генерации
-                    </Label>
-                    <Textarea
-                      id="description"
-                      placeholder="Опишите детали изображения, стиль, цвета, настроение..."
-                      className="min-h-25 sm:min-h-30 md:min-h-37.5 text-sm sm:text-base resize-none"
-                      value={prompt}
-                      onChange={(e) => setPrompt(e.target.value)}
-                    />
-                    <p className="text-xs sm:text-sm text-muted-foreground">
-                      Чем детальнее описание, тем лучше результат
-                    </p>
+                      <div
+                        className={cn(
+                          "flex items-center justify-center w-8 h-8 rounded-full shrink-0",
+                          isActive
+                            ? "bg-primary text-primary-foreground"
+                            : isCompleted
+                              ? "bg-primary/60 text-primary-foreground"
+                              : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span
+                        className={cn(
+                          "font-medium text-xs text-center",
+                          isActive ? "text-foreground" : "text-muted-foreground"
+                        )}
+                      >
+                        {step.title}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden lg:block">
+                {STEPS.map((step, index) => {
+                  const Icon = step.icon;
+                  const isActive = currentStep === step.id;
+                  const isCompleted = currentStep > step.id;
+
+                  return (
+                    <div
+                      key={step.id}
+                      className={cn(
+                        "flex items-start gap-3 p-4 cursor-pointer transition-all duration-200 border-l-2",
+                        isActive
+                          ? "bg-primary/10 border-l-primary"
+                          : isCompleted
+                            ? "bg-muted/30 border-l-primary/50"
+                            : "border-l-transparent hover:bg-muted/20",
+                        index !== STEPS.length - 1 && "border-b border-border/30"
+                      )}
+                      onClick={() => {
+                        if (step.id === 1) setCurrentStep(1);
+                        else if (step.id === 2 && prompt.trim()) setCurrentStep(2);
+                        else if (step.id === 3 && imgsUrls) setCurrentStep(3);
+                      }}
+                    >
+                      <div
+                        className={cn(
+                          "flex items-center justify-center w-8 h-8 rounded-full shrink-0",
+                          isActive
+                            ? "bg-primary text-primary-foreground"
+                            : isCompleted
+                              ? "bg-primary/60 text-primary-foreground"
+                              : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span
+                          className={cn(
+                            "font-medium text-sm",
+                            isActive ? "text-foreground" : "text-muted-foreground"
+                          )}
+                        >
+                          {step.title}
+                        </span>
+                        <span className="text-xs text-muted-foreground/70 truncate">
+                          {step.description}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="py-0 shadow-2xl border-border/50 overflow-hidden order-2 lg:order-none">
+            <CardContent className="p-3 sm:p-4 md:p-6">
+              {currentStep === 1 && (
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Pencil className="w-4 h-4 shrink-0" />
+                    <span>Описание</span>
                   </div>
-                  <div className="flex flex-col gap-2 w-full lg:w-auto">
-                    <Label
-                      htmlFor="style"
-                      className="text-sm sm:text-base md:text-lg font-semibold flex items-center gap-2"
-                    >
-                      <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
-                      Стиль
-                    </Label>
-                    <Select
-                      value={promptStyle}
-                      onValueChange={(val) =>
-                        setPromptStyle(val as PromptStyle)
-                      }
-                    >
-                      <SelectTrigger className="w-full lg:w-55 h-10 sm:h-11 text-sm sm:text-base">
-                        <SelectValue placeholder="Выберите стиль" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(PROMPT_STYLES).map(([key, value]) => (
-                          <SelectItem
-                            key={key}
-                            value={key}
-                            className="text-sm sm:text-base py-2.5 cursor-pointer"
-                          >
-                            {value}
-                          </SelectItem>
+                  <Textarea
+                    placeholder="Опишите, что хотите создать..."
+                    className="min-h-28 sm:min-h-32 text-sm resize-none"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                  />
+
+                  {/* Language selectors - only in default mode */}
+                  {isDefaultMode && (
+                    <div className="space-y-2">
+                      <span className="text-xs text-muted-foreground">
+                        Язык для каждого изображения:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {Array.from({ length: DEFAULT_IMAGE_COUNT }).map((_, index) => (
+                          <div key={index} className="flex items-center gap-1.5">
+                            <span className="text-xs text-muted-foreground/70 w-4">
+                              {index + 1}.
+                            </span>
+                            <Select
+                              value={languages[index]}
+                              onValueChange={(val) =>
+                                handleLanguageChange(index, val as LahguagesOR)
+                              }
+                            >
+                              <SelectTrigger className="h-8 w-auto min-w-[110px] px-3 text-xs bg-muted/60 border-border/40">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {Object.entries(LANGUAGES).map(([key, value]) => (
+                                  <SelectItem
+                                    key={key}
+                                    value={key}
+                                    className="text-xs py-2 cursor-pointer"
+                                  >
+                                    {value}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         ))}
-                      </SelectContent>
-                    </Select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {currentStep === 2 && (
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Palette className="w-4 h-4 shrink-0" />
+                    <span>Выберите стиль</span>
+                  </div>
+                  <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+                    {Object.entries(PROMPT_STYLES).map(([key, value]) => (
+                      <div
+                        key={key}
+                        className={cn(
+                          "p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 text-center active:scale-[0.98]",
+                          promptStyle === key
+                            ? "border-primary bg-primary/10"
+                            : "border-border/50 hover:border-primary/50 hover:bg-muted/30"
+                        )}
+                        onClick={() => setPromptStyle(key as PromptStyle)}
+                      >
+                        <span className="text-sm font-medium capitalize">
+                          {value}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
+              )}
 
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
-                {isLoading ? (
-                  <GenerateButton disabled>
-                    <Spinner className="w-4 h-4 sm:w-5 sm:h-5" />
-                    Генерация...
-                  </GenerateButton>
-                ) : imgUrl ? (
-                  <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center w-full sm:w-auto">
-                    <GenerateButton
-                      disabled={isLoading || !prompt.trim()}
-                      onClick={() => handleGenerate({ upgrade: true })}
-                    >
-                      <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
-                      Улучшить изображение
-                    </GenerateButton>
-                    <GenerateButton
-                      disabled={isLoading || !prompt.trim()}
-                      onClick={() => handleGenerate({ upgrade: false })}
-                    >
-                      <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
-                      Сгенерировать изображение
-                    </GenerateButton>
+              {currentStep === 3 && (
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <ImageIcon className="w-4 h-4 shrink-0" />
+                    <span>Сгенерированные изображения</span>
                   </div>
+
+                  {isLoading ? (
+                    <div className="flex justify-center items-center min-h-40 sm:min-h-48 animate-pulse-blur rounded-xl">
+                      <HashLoader size={40} />
+                    </div>
+                  ) : imgsUrls && imgsUrls.length > 0 ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+                      {imgsUrls.map((url, index) => (
+                        <div
+                          key={index}
+                          className={cn(
+                            "relative group rounded-lg overflow-hidden cursor-pointer aspect-square sm:aspect-[4/3] transition-all duration-200 active:scale-[0.98]",
+                            selectedImageIdx === index
+                              ? "ring-2 ring-primary ring-offset-1 sm:ring-offset-2 ring-offset-background"
+                              : "border border-border/50"
+                          )}
+                          onClick={() => handleImageSelect(index)}
+                        >
+                          <img
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            src={buildUrl(url)}
+                            alt=""
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+                          {/* Action buttons - always visible on mobile, hover on desktop */}
+                          <div className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300">
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              className="h-7 w-7 sm:h-8 sm:w-8 cursor-pointer bg-background/80 backdrop-blur-sm active:scale-95"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleImageClick(url);
+                              }}
+                            >
+                              <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              className="h-7 w-7 sm:h-8 sm:w-8 cursor-pointer bg-background/80 backdrop-blur-sm active:scale-95"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadImage(url, index);
+                              }}
+                            >
+                              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex justify-center items-center min-h-40 sm:min-h-48 rounded-lg border-2 border-dashed border-border/40 bg-muted/20">
+                      <p className="text-xs sm:text-sm text-muted-foreground/70 text-center px-3">
+                        Ваши изображения появятся здесь
+                      </p>
+                    </div>
+                  )}
+
+                  {isDefaultMode && imgsUrls && imgsUrls.length > 0 && !isLoading && (
+                    <div className="flex justify-center pt-2">
+                      <GenerateButton
+                        onClick={() => handleGenerate({ upgrade: true })}
+                        disabled={isLoading}
+                        className="text-xs sm:text-sm w-full sm:w-auto"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        Улучшить
+                      </GenerateButton>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-between items-center gap-3 mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-border/30">
+                <Button
+                  variant="outline"
+                  onClick={handlePrevStep}
+                  disabled={currentStep === 1}
+                  className="cursor-pointer h-9 sm:h-10 text-xs sm:text-sm px-3 sm:px-4 active:scale-[0.98]"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-1.5 sm:mr-2" />
+                  Назад
+                </Button>
+
+                {currentStep === 3 ? (
+                  <Button
+                    variant="outline"
+                    onClick={handleReset}
+                    className="cursor-pointer h-9 sm:h-10 text-xs sm:text-sm px-3 sm:px-4 active:scale-[0.98]"
+                  >
+                    Создать новое
+                  </Button>
                 ) : (
                   <GenerateButton
-                    onClick={() => handleGenerate({ upgrade: false })}
-                    disabled={isLoading || !prompt.trim()}
+                    onClick={handleNextStep}
+                    disabled={!canGoNext() || isLoading}
+                    className="text-xs sm:text-sm h-9 sm:h-10 px-3 sm:px-4"
                   >
-                    <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
-                    Сгенерировать изображение
+                    {isLoading ? (
+                      <>
+                        <Spinner className="w-4 h-4" />
+                        <span className="hidden xs:inline">Генерация...</span>
+                        <span className="xs:hidden">...</span>
+                      </>
+                    ) : currentStep === 2 ? (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        <span className="hidden xs:inline">Сгенерировать</span>
+                        <span className="xs:hidden">Старт</span>
+                      </>
+                    ) : (
+                      <>
+                        Далее
+                        <ArrowRight className="w-4 h-4 ml-1.5 sm:ml-2" />
+                      </>
+                    )}
                   </GenerateButton>
                 )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      {imgUrl && (
+      {selectedPreviewImage && (
         <Dialog
           open={isOpenDialog}
           modal={false}
           onOpenChange={setIsOpenDialog}
         >
-          <DialogContent className="w-[95vw] sm:w-[90vw] md:min-w-[80vw] max-w-[95vw] min-h-auto p-2 sm:p-4">
+          <DialogContent className="w-[95vw] max-w-3xl p-2 sm:p-3 max-h-[90vh]">
             <img
-              className="w-full h-auto aspect-video object-contain"
-              src={buildUrl(imgUrl)}
+              className="w-full h-auto max-h-[85vh] object-contain rounded-md"
+              src={buildUrl(selectedPreviewImage)}
               alt=""
             />
           </DialogContent>
