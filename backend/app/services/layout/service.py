@@ -25,37 +25,38 @@ class TextLayoutService:
         text_position: str | None = None,
         output_path: str | None = None,
     ) -> str:
-        base_image = Image.open(image_path)
-        output_format = base_image.format
-        image = base_image.convert("RGBA")
+        with Image.open(image_path) as base_image:
+            output_format = base_image.format
+            image = base_image.convert("RGBA")
+
         draw = ImageDraw.Draw(image)
 
         width, height = image.size
-        scale = min(width / 1920, height / 1080)
-        title_font, title_size = self._load_font(max(32, int(88 * scale)), bold=True)
-        subtitle_font, subtitle_size = self._load_font(
-            max(22, int(48 * scale)), bold=False
-        )
-        body_font, body_size = self._load_font(max(18, int(36 * scale)), bold=False)
+        padding = int(min(width, height) * 0.06)
+        max_text_width = int(width * 0.7)
+        max_text_height = height - 2 * padding
 
-        sections = [
-            (text_title, title_font, title_size),
-            (text_subtitle, subtitle_font, subtitle_size),
-            (text_body, body_font, body_size),
-        ]
-        sections = [(t, f, s) for t, f, s in sections if t and t.strip()]
+        scale = min(width / 1920, height / 1080)
+        base_title_size = max(32, int(88 * scale))
+        base_subtitle_size = max(22, int(48 * scale))
+        base_body_size = max(18, int(36 * scale))
+
+        sections, layout_lines, block_width, block_height = self._fit_text_to_area(
+            draw=draw,
+            text_title=text_title,
+            text_subtitle=text_subtitle,
+            text_body=text_body,
+            base_title_size=base_title_size,
+            base_subtitle_size=base_subtitle_size,
+            base_body_size=base_body_size,
+            max_width=max_text_width,
+            max_height=max_text_height,
+        )
+
         if not sections:
             raise ValueError("at least one text section must be provided")
 
-        max_text_width = int(width * 0.7)
-        layout_lines, block_width, block_height = self._build_layout(
-            draw=draw,
-            sections=sections,
-            max_width=max_text_width,
-        )
-
         vert_align, horiz_align = self._parse_position(text_position)
-        padding = int(min(width, height) * 0.06)
         block_x = self._aligned_position(width, block_width, padding, horiz_align)
         block_y = self._aligned_position(height, block_height, padding, vert_align)
 
@@ -64,10 +65,15 @@ class TextLayoutService:
         bg_top = max(0, block_y - bg_pad)
         bg_right = min(width, block_x + block_width + bg_pad)
         bg_bottom = min(height, block_y + block_height + bg_pad)
-        draw.rectangle(
+
+        overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        overlay_draw = ImageDraw.Draw(overlay)
+        overlay_draw.rectangle(
             (bg_left, bg_top, bg_right, bg_bottom),
-            fill=(0, 0, 0, 120),
+            fill=(0, 0, 0, 190),
         )
+        image = Image.alpha_composite(image, overlay)
+        draw = ImageDraw.Draw(image)
 
         stroke_width = max(2, int(4 * scale))
         cursor_y = block_y
@@ -94,6 +100,62 @@ class TextLayoutService:
             image = image.convert("RGB")
         image.save(out_path, format=output_format)
         return str(out_path)
+
+    def _fit_text_to_area(
+        self,
+        draw: ImageDraw.ImageDraw,
+        text_title: str,
+        text_subtitle: str,
+        text_body: str,
+        base_title_size: int,
+        base_subtitle_size: int,
+        base_body_size: int,
+        max_width: int,
+        max_height: int,
+        min_scale: float = 0.4,
+    ) -> tuple[
+        list[tuple[str, FreeTypeFont, int]],
+        list[tuple[str, FreeTypeFont, int, int, int]],
+        int,
+        int,
+    ]:
+        """Автоматически уменьшает шрифт, если текст не помещается."""
+        scale = 1.0
+        step = 0.05
+
+        while scale >= min_scale:
+            title_font, title_size = self._load_font(
+                max(12, int(base_title_size * scale)), bold=True
+            )
+            subtitle_font, subtitle_size = self._load_font(
+                max(12, int(base_subtitle_size * scale)), bold=False
+            )
+            body_font, body_size = self._load_font(
+                max(12, int(base_body_size * scale)), bold=False
+            )
+
+            sections = [
+                (text_title, title_font, title_size),
+                (text_subtitle, subtitle_font, subtitle_size),
+                (text_body, body_font, body_size),
+            ]
+            sections = [(t, f, s) for t, f, s in sections if t and t.strip()]
+
+            if not sections:
+                return [], [], 0, 0
+
+            layout_lines, block_width, block_height = self._build_layout(
+                draw=draw,
+                sections=sections,
+                max_width=max_width,
+            )
+
+            if block_height <= max_height:
+                return sections, layout_lines, block_width, block_height
+
+            scale -= step
+
+        return sections, layout_lines, block_width, block_height
 
     def _resolve_output_path(self, image_path: str, output_path: str | None) -> Path:
         if output_path:
@@ -137,18 +199,22 @@ class TextLayoutService:
         block_height = 0
         sections_list = list(sections)
         for section_index, (text, font, size) in enumerate(sections_list):
-            line_gap = max(int(size * 0.2), 2)
-            section_gap = max(int(size * 0.6), 6)
+            line_gap = max(int(size * 0.3), 4)
+            section_gap = max(int(size * 0.8), 10)
             wrapped_lines = self._wrap_text(text, font, max_width, draw)
+            is_last_section = section_index == len(sections_list) - 1
             for line_index, line in enumerate(wrapped_lines):
                 line_width, line_height = self._measure_text(draw, line, font)
                 block_width = max(block_width, line_width)
-                lines.append((line, font, line_width, line_height, line_gap))
-                block_height += line_height
-                if line_index < len(wrapped_lines) - 1:
-                    block_height += line_gap
-            if section_index < len(sections_list) - 1:
-                block_height += section_gap
+                is_last_line = line_index == len(wrapped_lines) - 1
+                if is_last_line and not is_last_section:
+                    gap_after = section_gap
+                elif is_last_line:
+                    gap_after = 0
+                else:
+                    gap_after = line_gap
+                lines.append((line, font, line_width, line_height, gap_after))
+                block_height += line_height + gap_after
         return lines, block_width, block_height
 
     def _wrap_text(
@@ -165,6 +231,7 @@ class TextLayoutService:
                 lines.append("")
                 continue
             current_line = words[0]
+            current_line = self._fit_word(current_line, font, max_width, draw, lines)
             for word in words[1:]:
                 candidate = f"{current_line} {word}"
                 candidate_width, _ = self._measure_text(draw, candidate, font)
@@ -172,9 +239,33 @@ class TextLayoutService:
                     current_line = candidate
                 else:
                     lines.append(current_line)
-                    current_line = word
+                    current_line = self._fit_word(word, font, max_width, draw, lines)
             lines.append(current_line)
         return lines
+
+    def _fit_word(
+        self,
+        word: str,
+        font: FreeTypeFont,
+        max_width: int,
+        draw: ImageDraw.ImageDraw,
+        lines: list[str],
+    ) -> str:
+        word_width, _ = self._measure_text(draw, word, font)
+        if word_width <= max_width:
+            return word
+
+        current = ""
+        for char in word:
+            candidate = current + char
+            candidate_width, _ = self._measure_text(draw, candidate, font)
+            if candidate_width <= max_width:
+                current = candidate
+            else:
+                if current:
+                    lines.append(current)
+                current = char
+        return current
 
     def _measure_text(
         self,
