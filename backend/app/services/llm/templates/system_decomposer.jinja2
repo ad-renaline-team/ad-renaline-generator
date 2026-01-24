@@ -89,6 +89,13 @@ For EDIT requests: output COMPLETE merged prompts, not deltas. Integrate user's 
 - "убери людей" -> take previous image_prompt, remove people, add "people" to negative, output full prompt
 - "текст покороче" -> take previous text_prompt, append modifier, output full prompt
 
+For EDIT requests affecting ONLY visuals (no text modifiers like "короче", "дерзче", "другой текст"):
+- Update image_prompt/image_negative as needed
+- Output empty string for text_prompt — this signals "keep existing copy unchanged"
+
+For EDIT requests affecting text (modifiers: "короче", "длиннее", "дерзче", "другой вариант текста", etc.):
+- Output text_prompt with modifiers appended to previous facts
+
 ---
 
 # Defaults
@@ -165,6 +172,22 @@ INPUT: "сделай поярче, добавь каких-нибудь люде
   "text_prompt": "кофейня Бодрое Утро; кофе от 150р; короче; дерзче"
 }
 ```
+
+## EDIT request — visual only
+```
+PREVIOUS STATE:
+- image_prompt: "high quality, detailed, professional, cozy coffee shop interior, warm lighting"
+- text_prompt: "кофейня Бодрое Утро; кофе от 150р"
+
+INPUT: "сделай поярче и добавь людей на фон"
+
+{
+  "image_prompt": "high quality, detailed, professional, cozy coffee shop interior, warm lighting, brighter lighting, vibrant colors, people in background, customers",
+  "image_negative": "low quality, blurry, ugly, deformed, text, letters, words, typography, watermark",
+  "text_prompt": ""
+}
+```
+NOTE: text_prompt empty because user requested only visual changes — copywriter will preserve existing text.
 
 ## Style override
 ```

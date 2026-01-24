@@ -16,9 +16,9 @@ async def create_job(
     redis = get_redis()
 
     if not retry:
-        # NEW запрос — очистить историю
         await redis.delete(f"decomposer_history:{uid}")
         await redis.delete(f"copywriter_history:{uid}")
+        await redis.delete(f"prepared_text:{uid}")
 
     languages = job.languages
     images_count = 3

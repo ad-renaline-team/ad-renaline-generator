@@ -172,7 +172,7 @@ class GenerationService:
 
         image_prompt = decomposed.image_prompt
         image_negative = decomposed.image_negative
-        text_prompt = decomposed.text_prompt or ""
+        text_prompt = decomposed.text_prompt  # <-- убрали `or ""`
 
         logger.info(f"Image prompt: {image_prompt}")
         logger.info(f"Negative prompt: {image_negative}")
@@ -182,8 +182,8 @@ class GenerationService:
             self.text_service.prepare_async(text_prompt, target_languages, uid=req.uid)
         )
 
-        if not text_prompt.strip():
-            logger.info("Empty text_prompt; using placeholder copy")
+        if not text_prompt:
+            logger.info("Empty text_prompt; using cached or placeholder copy")
 
         image_paths: list[str] = []
         for idx, lang in enumerate(target_languages, start=1):
