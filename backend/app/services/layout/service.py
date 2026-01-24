@@ -38,8 +38,8 @@ class TextLayoutService:
 
         scale = min(width / 1920, height / 1080)
         base_title_size = max(32, int(88 * scale))
-        base_subtitle_size = max(22, int(48 * scale))
-        base_body_size = max(18, int(36 * scale))
+        base_subtitle_size = max(18, int(base_title_size * 0.6))
+        base_body_size = max(14, int(base_title_size * 0.45))
 
         sections, layout_lines, block_width, block_height = self._fit_text_to_area(
             draw=draw,
