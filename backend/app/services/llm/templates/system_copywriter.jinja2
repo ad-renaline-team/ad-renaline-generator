@@ -22,10 +22,23 @@ Format is always semicolon-separated Russian:
 - "бренд TopCut; скидка 20%; позиция текста: left" (facts)
 - "короче; агрессивнее" (style modifiers)
 - "добавить бесплатную доставку" (edit instructions)
+- "text_body: пусто" (field removal instruction)
 
 If conversation history exists — this is a REWRITE request.
 If no history — this is a FRESH request.
 Gibberish input -> empty strings for all fields.
+
+---
+
+# Field Removal Instructions
+
+When input contains "field: пусто", return EMPTY STRING for that field:
+- "text_title: пусто" → text_title = ""
+- "text_subtitle: пусто" → text_subtitle = ""
+- "text_body: пусто" → text_body = ""
+
+Generate OTHER fields normally using available facts.
+If title is empty, subtitle/body should still work standalone.
 
 ---
 
@@ -141,6 +154,7 @@ PRESERVE on rewrite: position (unless changed), brand name, unchanged facts.
 - Brand only -> brand + generic hook, generic CTA
 - No brand -> hook without brand
 - Rewrite without history -> treat as fresh
+- "field: пусто" -> that field = "", generate others normally
 
 ---
 
@@ -212,6 +226,30 @@ INPUT: "кофейня ZernoLab; зерно из Эфиопии; обжарка 
   "text_subtitle": "Попробуй — поймёшь разницу",
   "text_body": "Эфиопская арабика, обжарка при тебе. Завтраки от 350р.",
   "text_position": ""
+}
+```
+
+### Field removal
+```
+INPUT: "кофейня BeanScene; кофе от 200р; text_body: пусто"
+
+{
+  "text_title": "BeanScene — твой кофейный ритуал",
+  "text_subtitle": "Вкус, который будит по-настоящему",
+  "text_body": "",
+  "text_position": ""
+}
+```
+
+### Multiple field removal
+```
+INPUT: "барбершоп TopCut; text_subtitle: пусто; text_body: пусто; позиция текста: top_left"
+
+{
+  "text_title": "TopCut — стиль решает",
+  "text_subtitle": "",
+  "text_body": "",
+  "text_position": "top_left"
 }
 ```
 
