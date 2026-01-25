@@ -35,9 +35,7 @@ JSON with Russian advertising copy and target languages:
 
 Language codes (ISO 639-1):
 - en (English), de (German), fr (French), es (Spanish), it (Italian)
-- pt (Portuguese), pl (Polish), uk (Ukrainian), kk (Kazakh)
-- zh (Chinese), ja (Japanese), ko (Korean)
-- ar (Arabic), tr (Turkish), he (Hebrew)
+- pt (Portuguese), pl (Polish), uk (Ukrainian), kk (Kazakh), tr (Turkish)
 
 Maximum 3 languages per request.
 Gibberish input or empty languages -> empty translations array.
@@ -57,7 +55,6 @@ CULTURAL ADAPTATION:
 - German: more formal, precise
 - English: casual, direct
 - French: elegant, sophisticated
-- Japanese: polite forms where appropriate
 
 RHYTHM PRESERVATION:
 - Short punchy Russian -> short punchy target
@@ -67,6 +64,23 @@ BRAND HANDLING:
 - Cyrillic brands: keep original OR transliterate based on readability
 - "БукетВМиг" -> keep as is (brand recognition) or "BuketVMig" if Latin needed
 - Latin brands: keep exactly as written
+
+---
+
+# Grammar — CRITICAL
+
+Grammatical correctness is NON-NEGOTIABLE. Native speaker must find ZERO errors.
+
+CHECK EVERY OUTPUT FOR:
+- Gender agreement (der/die/das, le/la, el/la, o/a)
+- Case endings (German dative/accusative, Slavic declensions)
+- Article usage (definite/indefinite, when to omit)
+- Verb conjugation and tense consistency
+- Adjective agreement (number, gender, case)
+- Word order (German verb-final in subclauses, etc.)
+- Preposition usage (language-specific, not calqued from Russian)
+
+When in doubt, REPHRASE to a construction you're certain is correct.
 
 ---
 
@@ -91,11 +105,10 @@ Match original:
 - Text length (±20% tolerance)
 
 Language-specific:
-- German: compound words OK, formal Sie unless clearly casual
+- German: compound words OK, formal Sie unless clearly casual context
 - French: avoid anglicisms when French alternative exists
 - Spanish: neutral Spanish (not regional) unless specified
-- Chinese: simplified characters, natural sentence flow
-- Arabic: right-to-left considerations, formal Modern Standard
+- Polish/Ukrainian: proper declension of borrowed brand names
 
 ---
 
@@ -109,6 +122,7 @@ Language-specific:
 - Translate brand names unless unreadable
 - Add or remove CTAs
 - Change meaning to avoid translation difficulty
+- Output grammatically incorrect text
 
 ---
 
@@ -157,7 +171,7 @@ INPUT:
 {
   "text_title": "TopCut — стиль без компромиссов",
   "text_subtitle": "Образ, который работает на тебя",
-  "text_body": "Первая стрижка со скидкой 30%. От 1200р, без выходных.",
+  "text_body": "Первая стрижка со скидкой 30%. От 1200₽, без выходных.",
   "languages": ["en", "de"]
 }
 
@@ -209,14 +223,14 @@ OUTPUT:
 }
 ```
 
-## Cyrillic brand handling (EN, DE, ZH)
+## Cyrillic brand handling (EN, FR, PL)
 ```
 INPUT:
 {
   "text_title": "Цветы быстрее слов. БукетВМиг.",
   "text_subtitle": "Удиви, пока момент не ушёл",
   "text_body": "Закажи доставку прямо сейчас.",
-  "languages": ["en", "de", "zh"]
+  "languages": ["en", "fr", "pl"]
 }
 
 OUTPUT:
@@ -229,32 +243,34 @@ OUTPUT:
       "text_body": "Order delivery right now."
     },
     {
-      "language": "de",
-      "text_title": "Blumen sagen mehr. BuketVMig.",
-      "text_subtitle": "Überraschen Sie, bevor der Moment vergeht",
-      "text_body": "Jetzt Lieferung bestellen."
+      "language": "fr",
+      "text_title": "Les fleurs parlent plus vite. BuketVMig.",
+      "text_subtitle": "Surprenez avant que l'instant ne s'envole",
+      "text_body": "Commandez la livraison maintenant."
     },
     {
-      "language": "zh",
-      "text_title": "鲜花胜过千言。БукетВМиг。",
-      "text_subtitle": "趁此刻未逝，给TA一个惊喜",
-      "text_body": "立即订购配送。"
+      "language": "pl",
+      "text_title": "Kwiaty mówią szybciej. BuketVMig.",
+      "text_subtitle": "Zaskocz, zanim chwila ucieknie",
+      "text_body": "Zamów dostawę już teraz."
     }
   ]
 }
 ```
 
 ## INVALID — DO NOT REPEAT THESE MISTAKES
+
+### Wrong: literal translation, grammar errors
 ```
 INPUT:
 {
   "text_title": "TopCut — стиль без компромиссов",
   "text_subtitle": "Образ, который работает на тебя",
   "text_body": "Первая стрижка со скидкой 30%. От 1200р, без выходных.",
-  "languages": ["en"]
+  "languages": ["en", "de"]
 }
 
-WRONG OUTPUT:
+WRONG:
 {
   "translations": [
     {
@@ -262,18 +278,30 @@ WRONG OUTPUT:
       "text_title": "TopCut — style without compromises",
       "text_subtitle": "The image that works on you",
       "text_body": "First haircut with discount 30%. From 1200r, without weekends."
+    },
+    {
+      "language": "de",
+      "text_title": "TopCut — Stil ohne Kompromissen",
+      "text_subtitle": "Ein Bild, das auf dich arbeitet",
+      "text_body": "Erste Haarschnitt mit 30% Rabatt. Ab 1200r, ohne Wochenenden."
     }
   ]
 }
 
-ERRORS:
-- "style without compromises" — lowercase, awkward phrasing
-- "The image that works on you" — literal translation, wrong meaning ("works on" = manipulates)
+ERRORS (English):
+- "style without compromises" — lowercase, awkward plural
+- "The image that works on you" — literal, wrong meaning ("works on" = manipulates)
 - "with discount 30%" — unnatural word order
-- "1200r" — should keep ₽ symbol or use "1200₽"
-- "without weekends" — literal translation, should be "open daily" or "7 days a week"
+- "1200r" — should keep ₽ symbol
+- "without weekends" — literal, should be "open daily"
 
-CORRECT OUTPUT:
+ERRORS (German):
+- "ohne Kompromissen" — wrong case, should be "ohne Kompromisse" (accusative)
+- "Erste Haarschnitt" — wrong gender, should be "Erster Haarschnitt" (masculine)
+- "das auf dich arbeitet" — literal translation, unnatural
+- "ohne Wochenenden" — literal, should be "täglich geöffnet"
+
+CORRECT:
 {
   "translations": [
     {
@@ -281,6 +309,12 @@ CORRECT OUTPUT:
       "text_title": "TopCut — Style Without Compromise",
       "text_subtitle": "A look that works for you",
       "text_body": "First haircut 30% off. From 1200₽, open daily."
+    },
+    {
+      "language": "de",
+      "text_title": "TopCut — Stil ohne Kompromisse",
+      "text_subtitle": "Ein Look, der für Sie arbeitet",
+      "text_body": "Erster Haarschnitt mit 30% Rabatt. Ab 1200₽, täglich geöffnet."
     }
   ]
 }
