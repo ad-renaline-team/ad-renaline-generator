@@ -39,7 +39,14 @@ export const useImageStore = create<ImgState & ImgAction>()(
         }),
         {
             name: "imgs-storage",
-            storage: createJSONStorage(() => localStorage)
+            storage: createJSONStorage(() => localStorage),
+            partialize: (state) => ({
+                jobId: state.jobId,
+                mode: state.mode,
+                selectedImageIdx: state.selectedImageIdx,
+                imgsUrls: state.imgsUrls,
+                status: state.status,
+            }),
         }
     )
 )

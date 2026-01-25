@@ -44,7 +44,7 @@ export const useJob = () => {
     }, [])
 
 
-    const pollJobStatus = async (jobId: string, maxAttempts = 180): Promise<GetJobStatusRes> => {
+    const pollJobStatus = async (jobId: string, maxAttempts = 360): Promise<GetJobStatusRes> => {
         return new Promise((resolve, reject) => {
             let attempts = 0
 
@@ -82,7 +82,10 @@ export const useJob = () => {
         setStatus("generating")
 
         try {
-            const createTask = imgsUrls && upgrade ? await jobsService.retryJob(data) : await jobsService.createJob(data)
+            const storiesMode = mode === "stories"
+            const createTask = imgsUrls && upgrade
+                ? await jobsService.retryJob(data, { storiesMode })
+                : await jobsService.createJob(data, { storiesMode })
             setJobId(createTask.job_id)
             const jobResult = await pollJobStatus(createTask.job_id)
 
@@ -106,6 +109,7 @@ export const useJob = () => {
         setImgsUrls(null)
         setError(null)
         setJobId(null)
+        setIsLoading(false)
     }
 
     return {

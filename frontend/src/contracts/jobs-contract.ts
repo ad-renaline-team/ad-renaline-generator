@@ -8,12 +8,39 @@ export type PromptStyle = "product" | "concept" | "person"
 
 export type MODE = "default" | "stories"
 
-export type LahguagesOR = "ru" | "en" | "de"
+export type LahguagesOR =
+    | "en"
+    | "es"
+    | "fr"
+    | "pt"
+    | "de"
+    | "it"
+    | "ru"
+    | "uk"
+    | "pl"
+    | "nl"
+    | "sv"
+    | "no"
+    | "da"
+    | "fi"
+    | "cs"
 
 export const LanguagesAND = {
-    ru: "Русский",
     en: "Английский",
-    de: "Немецкий"
+    es: "Испанский",
+    fr: "Французский",
+    pt: "Португальский",
+    de: "Немецкий",
+    it: "Итальянский",
+    ru: "Русский",
+    uk: "Украинский",
+    pl: "Польский",
+    nl: "Нидерландский",
+    sv: "Шведский",
+    no: "Норвежский",
+    da: "Датский",
+    fi: "Финский",
+    cs: "Чешский"
 } as const;
 
 export type LanguagesAND = typeof LanguagesAND[keyof typeof LanguagesAND];

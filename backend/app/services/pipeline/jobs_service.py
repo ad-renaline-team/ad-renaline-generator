@@ -1,51 +1,46 @@
-import json
 import mimetypes
+import shutil
 from pathlib import Path
 
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
+from redis.asyncio import Redis
 
 from app.core.celery_app import celery_app
-from app.core.redis_client import get_redis
+from app.core.config import settings
 from app.schemas.job import Job
 from app.services.pipeline.celery_tasks import generate_ad_image
 
 
-async def create_job(job: Job, uid: str, retry: bool = False, stories_mode: bool = False) -> dict:
-    redis = get_redis()
-    history_key = f"llm_history:{uid}"
-    history: list[str] = []
+async def create_job(
+    job: Job, uid: str, retry: bool = False, stories_mode: bool = False
+) -> dict:
+    async with Redis.from_url(settings.REDIS_URL, decode_responses=True) as redis:
+        if not retry:
+            await redis.delete(f"decomposer_history:{uid}")
+            await redis.delete(f"copywriter_history:{uid}")
+            await redis.delete(f"prepared_text:{uid}")
+            await redis.delete(f"base_images:{uid}")
 
-    if retry:
-        raw_history = await redis.get(history_key)
-        if raw_history:
-            try:
-                history = json.loads(raw_history)
-            except json.JSONDecodeError:
-                history = []
-    else:
-        await redis.delete(history_key)
+            base_images_path = settings.BASE_IMAGES_DIR / uid
+            if base_images_path.exists():
+                shutil.rmtree(base_images_path)
 
-    history.append(job.prompt)
-    await redis.set(history_key, json.dumps(history, ensure_ascii=False))
+        languages = job.languages
+        images_count = 3
+        if stories_mode:
+            languages = ["ru"] * 5
+            images_count = 5
 
-    prompt_for_llm = job.prompt
-    if retry:
-        prompt_for_llm = "\n\n".join(history)
-
-    languages = job.languages
-    images_count = 3
-    if stories_mode:
-        languages = ["ru"] * 5
-        images_count = 5
-    task = generate_ad_image.delay(
-        prompt=prompt_for_llm,
-        style=job.style,
-        languages=languages,
-        images_count=images_count,
-        stories_mode=stories_mode,
-    )
-    return {"job_id": task.id}
+        task = generate_ad_image.delay(
+            prompt=job.prompt,
+            style=job.style,
+            languages=languages,
+            images_count=images_count,
+            stories_mode=stories_mode,
+            uid=uid,
+        )
+        return {"job_id": task.id}
 
 
 def get_job_status(job_id: str) -> dict:
@@ -88,4 +83,6 @@ def get_job_image_download(job_id: str, image_index: int = 0) -> FileResponse:
         raise HTTPException(status_code=404, detail="image not found")
 
     media_type, _ = mimetypes.guess_type(str(resolved_path))
-    return FileResponse(path=str(resolved_path), media_type=media_type or "application/octet-stream")
+    return FileResponse(
+        path=str(resolved_path), media_type=media_type or "application/octet-stream"
+    )

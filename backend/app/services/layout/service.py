@@ -287,21 +287,13 @@ class TextLayoutService:
     def _parse_position(self, text_position: str | None) -> tuple[str, str]:
         if not text_position:
             return "center", "center"
-        tokens = text_position.strip().lower().split()
-        vert = None
-        horiz = None
-        for token in tokens:
-            if token in {"top", "up"}:
-                vert = "top"
-            elif token in {"bottom", "down"}:
-                vert = "bottom"
-            elif token in {"center", "middle"} and vert is None:
-                vert = "center"
-            if token in {"left", "right"}:
-                horiz = token
-            elif token in {"center", "middle"} and horiz is None:
-                horiz = "center"
-        return vert or "center", horiz or "center"
+
+        pos = text_position.strip().lower()
+
+        vert = next((v for v in ("top", "bottom") if v in pos), "center")
+        horiz = next((h for h in ("left", "right") if h in pos), "center")
+
+        return vert, horiz
 
     def _aligned_position(
         self,

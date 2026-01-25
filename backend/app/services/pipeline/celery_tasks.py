@@ -3,10 +3,10 @@ from pathlib import Path
 from app.core.celery_app import celery_app
 from app.core.config import settings
 from app.services.comfy.orchestrator import GenerationOrchestrator
-from app.services.pipeline.generation_orchestrator import GenerationService
-from app.services.pipeline.dto import GenerateRequest
 from app.services.layout.service import TextLayoutService
 from app.services.llm.service import LLMService
+from app.services.pipeline.dto import GenerateRequest
+from app.services.pipeline.generation_orchestrator import GenerationService
 
 
 @celery_app.task(bind=True, name="generate_ad_image")
@@ -17,6 +17,7 @@ def generate_ad_image(
     languages: list[str] | None = None,
     images_count: int = 3,
     stories_mode: bool = False,
+    uid: str | None = None,
     **kwargs,
 ):
     job_id = self.request.id
@@ -24,7 +25,6 @@ def generate_ad_image(
     out_dir = Path("/data/output")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # гарантируем выход в /data/output
     kwargs["output_dir"] = str(out_dir)
     kwargs.setdefault("device", "cpu")
 
@@ -42,6 +42,7 @@ def generate_ad_image(
             images_count=images_count,
             output_prefix=job_id,
             stories_mode=stories_mode,
+            uid=uid,
         )
     )
 

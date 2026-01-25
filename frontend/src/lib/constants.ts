@@ -10,12 +10,40 @@ export const PROMPT_STYLES: Record<PromptStyle, string> = {
 
 
 export const LANGUAGES: Record<LahguagesOR, string> = {
-    ru: "Русский",
     en: "Английский",
+    es: "Испанский",
+    fr: "Французский",
+    pt: "Португальский",
     de: "Немецкий",
+    it: "Итальянский",
+    ru: "Русский",
+    uk: "Украинский",
+    pl: "Польский",
+    nl: "Нидерландский",
+    sv: "Шведский",
+    no: "Норвежский",
+    da: "Датский",
+    fi: "Финский",
+    cs: "Чешский",
 } as const;
 
-export const STORIES_LANGUAGES: LahguagesOR[] = ["ru", "en", "de"];
+export const STORIES_LANGUAGES: LahguagesOR[] = [
+    "en",
+    "es",
+    "fr",
+    "pt",
+    "de",
+    "it",
+    "ru",
+    "uk",
+    "pl",
+    "nl",
+    "sv",
+    "no",
+    "da",
+    "fi",
+    "cs"
+];
 
 export const DEFAULT_IMAGE_COUNT = 3;
 
