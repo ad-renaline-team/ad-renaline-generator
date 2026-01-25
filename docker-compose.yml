@@ -32,9 +32,6 @@ services:
     container_name: app-frontend
     environment:
       - VITE_API_URL=${VITE_API_URL}
-    ports:
-      - "80:80"
-      - "443:443"
     networks:
       - app-network
     restart: unless-stopped
@@ -114,6 +111,22 @@ services:
     networks:
       - app-network
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./configs/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - app-network
+
   comfyui:
     build:
       context: ./comfy
@@ -150,6 +163,8 @@ volumes:
   hf-cache:
   comfy-models:
   comfy-custom-nodes:
+  caddy-data:
+  caddy-config:
 
 networks:
   app-network:
