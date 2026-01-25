@@ -106,7 +106,7 @@
   },
   "54": {
     "inputs": {
-      "model_name": "2x-sudo-RealESRGAN.pth"
+      "model_name": "RealESRGAN_x2plus.pth"
     },
     "class_type": "UpscaleModelLoader",
     "_meta": {

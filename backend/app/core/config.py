@@ -19,6 +19,7 @@ class Settings(BaseSettings):
         GENERATED_WORKFLOWS_DIR: Path to directory for generated workflows.
         OUTPUT_IMAGES_DIR: Path to directory where ComfyUI saves output images.
         BASE_IMAGES_DIR: Path to directory with base images for generation.
+        COMFYUI_SERVER: ComfyUI host:port address.
         FONTS_FOLDER: Path to directory with fonts for layout service.
         REDIS_URL: URL for Redis connection.
     """
@@ -35,6 +36,7 @@ class Settings(BaseSettings):
 
     OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data/output"))
     BASE_IMAGES_DIR: Path = Field(default=Path("/data/base_images"))
+    COMFYUI_SERVER: str = Field(default="127.0.0.1:8188")
     FONTS_FOLDER: Path = Field(default=Path("fonts/"))
     REDIS_URL: str = Field(default="redis://redis:6379/0")
 

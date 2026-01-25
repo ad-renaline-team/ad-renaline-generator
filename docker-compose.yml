@@ -12,6 +12,8 @@ services:
       PYTHONPATH: /backend
       CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
       CELERY_RESULT_BACKEND: redis://redis:6379/0
+      COMFYUI_SERVER: comfyui:8188
+      OUTPUT_IMAGES_DIR: /data
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -74,6 +76,8 @@ services:
       CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
       #CELERY_RESULT_BACKEND: rpc://
       CELERY_RESULT_BACKEND: redis://redis:6379/0
+      COMFYUI_SERVER: comfyui:8188
+      OUTPUT_IMAGES_DIR: /data
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -110,11 +114,42 @@ services:
     networks:
       - app-network
 
+  comfyui:
+    build:
+      context: ./comfy
+      dockerfile: Dockerfile
+    container_name: comfyui
+    ports:
+      - "8188:8188"
+    volumes:
+      - media-data:/opt/ComfyUI/output
+      - comfy-models:/opt/ComfyUI/models
+      - comfy-custom-nodes:/opt/ComfyUI/custom_nodes
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      CUDA_LAUNCH_BLOCKING: "1"
+      PYTORCH_SDP_DISABLE_FLASH_ATTENTION: "1"
+      PYTORCH_SDP_DISABLE_MEM_EFFICIENT_ATTENTION: "1"
+      PYTORCH_SDP_DISABLE_MATH: "0"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+    networks:
+      - app-network
+
 
 volumes:
   rabbitmq-data:
   media-data:
   hf-cache:
+  comfy-models:
+  comfy-custom-nodes:
 
 networks:
   app-network:
