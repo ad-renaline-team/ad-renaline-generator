@@ -7,14 +7,13 @@ RUN apt-get update && apt-get install -y \
     git python3 python3-venv python3-pip ffmpeg libgl1 libglib2.0-0 curl \
   && rm -rf /var/lib/apt/lists/*
 
+COPY requirements.comfy.txt /opt/requirements.comfy.txt
+
 RUN git clone https://github.com/comfyanonymous/ComfyUI.git
 WORKDIR /opt/ComfyUI
 
 RUN python3 -m pip install --upgrade pip \
- && pip install -r requirements.txt
-
-RUN pip uninstall -y torch torchvision torchaudio || true \
- && pip install --upgrade --index-url https://download.pytorch.org/whl/cu121 torch torchvision torchaudio
+ && pip install -r /opt/requirements.comfy.txt
 
 RUN mkdir -p /opt/ComfyUI/models/checkpoints \
     /opt/ComfyUI/models/clip \
