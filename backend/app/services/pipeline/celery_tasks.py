@@ -30,7 +30,7 @@ def generate_ad_image(
 
     service = GenerationService(
         llm=LLMService(),
-        orchestrator=GenerationOrchestrator(comfyui_server="159.195.42.7:8188"),
+        orchestrator=GenerationOrchestrator(comfyui_server=settings.COMFYUI_SERVER),
         layout=TextLayoutService(fonts_folder=settings.FONTS_FOLDER),
         out_dir=out_dir,
     )
