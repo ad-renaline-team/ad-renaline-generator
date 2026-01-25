@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     WORKFLOW_TEMPLATES_DIR: Path = Field(default=Path("workflows/comfy/templates"))
     GENERATED_WORKFLOWS_DIR: Path = Field(default=Path("workflows/comfy/generated"))
 
-    OUTPUT_IMAGES_DIR: Path = Field(default=Path("/data"))
+    OUTPUT_IMAGES_DIR: Path = Field(default=Path("data/output"))
     COMFYUI_SERVER: str = Field(default="127.0.0.1:8188")
     API_ROOT_PATH: str = Field(default="/api")
     FONTS_FOLDER: Path = Field(default=Path("fonts/"))

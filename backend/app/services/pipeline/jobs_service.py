@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse
 
 from app.core.celery_app import celery_app
+from app.core.config import settings
 from app.core.redis_client import get_redis
 from app.schemas.job import Job
 from app.services.pipeline.celery_tasks import generate_ad_image
@@ -56,8 +57,15 @@ def get_job_status(job_id: str) -> dict:
         payload = result.result or {}
         image_paths = payload.get("image_paths")
         if isinstance(image_paths, list) and image_paths:
-            image_urls = [path.replace("/data", "/media") for path in image_paths]
-            return {"status": "done", "image_paths": image_urls}
+        base_dir = str(Path(settings.OUTPUT_IMAGES_DIR).resolve())
+        image_urls = []
+        for path in image_paths:
+            normalized = str(Path(path).resolve())
+            if normalized.startswith(base_dir):
+                image_urls.append(normalized.replace(base_dir, "/media", 1))
+            else:
+                image_urls.append(path)
+        return {"status": "done", "image_paths": image_urls}
         return {"status": "done", "image_paths": []}
 
     if state in {"FAILURE", "REVOKED"}:

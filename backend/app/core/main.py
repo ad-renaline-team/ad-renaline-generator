@@ -7,7 +7,7 @@ from app.routes import jobs
 
 
 app = FastAPI(title="My FastAPI App", root_path=settings.API_ROOT_PATH)
-app.mount("/media", StaticFiles(directory="/data"), name="media")
+app.mount("/media", StaticFiles(directory=str(settings.OUTPUT_IMAGES_DIR)), name="media")
 
 origins = [
     "*",

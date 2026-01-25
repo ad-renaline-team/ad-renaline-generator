@@ -13,7 +13,7 @@ services:
       CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       COMFYUI_SERVER: comfyui:8188
-      OUTPUT_IMAGES_DIR: /data
+      OUTPUT_IMAGES_DIR: data/output
       API_ROOT_PATH: /api
     depends_on:
       rabbitmq:
@@ -75,7 +75,7 @@ services:
       #CELERY_RESULT_BACKEND: rpc://
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       COMFYUI_SERVER: comfyui:8188
-      OUTPUT_IMAGES_DIR: /data
+      OUTPUT_IMAGES_DIR: data/output
     depends_on:
       rabbitmq:
         condition: service_healthy
