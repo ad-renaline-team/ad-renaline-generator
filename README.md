@@ -25,6 +25,9 @@
 
 - Docker
 - Docker Compose
+- NVIDIA GPU с поддержкой CUDA
+- 7+ GB VRAM (рекомендуется 10+ GB для стабильной генерации)
+- NVIDIA драйверы и `nvidia-container-toolkit` для работы GPU в Docker
 
 ## Примечание
 
