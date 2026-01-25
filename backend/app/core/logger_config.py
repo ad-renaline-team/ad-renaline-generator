@@ -1,6 +1,7 @@
 """
 Centralized logger configuration for the project.
 """
+
 from __future__ import annotations
 
 import logging
@@ -14,7 +15,11 @@ def _find_repo_root(start: Path) -> Path:
     Falls back to 'start' if nothing found.
     """
     for p in (start, *start.parents):
-        if (p / "pyproject.toml").exists() or (p / "docker-compose.yml").exists() or (p / ".git").exists():
+        if (
+            (p / "pyproject.toml").exists()
+            or (p / "docker-compose.yml").exists()
+            or (p / ".git").exists()
+        ):
             return p
     return start
 
@@ -43,12 +48,16 @@ def setup_logger(name: str, prefix: str = "app") -> logging.Logger:
 
     file_handler = logging.FileHandler(log_file, encoding="utf-8")
     file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(name)s - %(message)s"))
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s - %(levelname)s - %(name)s - %(message)s")
+    )
     logger.addHandler(file_handler)
 
     console_handler = logging.StreamHandler()
     console_handler.setLevel(logging.WARNING)
-    console_handler.setFormatter(logging.Formatter("%(levelname)s - %(name)s - %(message)s"))
+    console_handler.setFormatter(
+        logging.Formatter("%(levelname)s - %(name)s - %(message)s")
+    )
     logger.addHandler(console_handler)
 
     logger.propagate = False

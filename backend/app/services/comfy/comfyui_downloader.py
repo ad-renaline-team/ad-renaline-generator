@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from app.core.config import settings
 from app.core.logger_config import setup_logger
+
 from .comfyui_errors import ComfyUIConnectionError, ComfyUIRequestError
 from .comfyui_history import _build_output_path, _iter_history_images
 from .comfyui_transport import ComfyUITransport
@@ -24,7 +25,9 @@ def download_output_images(
     raise_on_error: bool = False,
     errors: Optional[list[str]] = None,
 ) -> list[str]:
-    output_dir_path = Path(output_dir) if output_dir else Path(settings.OUTPUT_IMAGES_DIR)
+    output_dir_path = (
+        Path(output_dir) if output_dir else Path(settings.OUTPUT_IMAGES_DIR)
+    )
     output_dir_path.mkdir(parents=True, exist_ok=True)
 
     downloaded: list[str] = []

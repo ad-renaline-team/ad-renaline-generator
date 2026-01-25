@@ -218,6 +218,8 @@ class GenerationService:
             out_path = self.out_dir / f"{req.output_prefix}_{idx}.png"
 
             if skip_generation:
+                if not cached_base_images:
+                    raise RuntimeError(f"Cached base images not found for index {idx}")
                 cached_path = cached_base_images.get(str(idx))
                 if not cached_path or not Path(cached_path).exists():
                     raise RuntimeError(f"Cached base image not found for index {idx}")

@@ -2,6 +2,7 @@
 ComfyUI Client Module
 Professional API client for interacting with ComfyUI from FastAPI applications.
 """
+
 from __future__ import annotations
 
 import json
@@ -12,11 +13,13 @@ from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Optional
+
 try:
     import websocket
+
     HAS_WEBSOCKET = True
 except ImportError:
-    websocket = None
+    websocket = None  # ty:ignore[invalid-assignment]
     HAS_WEBSOCKET = False
 
 from .comfyui_downloader import download_output_images as _download_output_images
@@ -43,7 +46,9 @@ class QueuePromptResponse:
 
         prompt_id = response.get("prompt_id")
         if not prompt_id or not isinstance(prompt_id, str):
-            raise ComfyUIProtocolError(f"Missing or invalid prompt_id in response: {response}")
+            raise ComfyUIProtocolError(
+                f"Missing or invalid prompt_id in response: {response}"
+            )
 
         return cls(prompt_id=prompt_id, raw_response=response)
 
@@ -134,7 +139,9 @@ class ComfyUIClient:
         return QueuePromptResponse.from_response(response)
 
     def get_history(self, prompt_id: str) -> dict[str, Any]:
-        return self._transport.request_json(self._transport.build_url(f"history/{prompt_id}"))
+        return self._transport.request_json(
+            self._transport.build_url(f"history/{prompt_id}")
+        )
 
     def get_queue(self) -> dict[str, Any]:
         return self._transport.request_json(self._transport.build_url("queue"))
@@ -287,7 +294,9 @@ class ComfyUIClient:
 
                 if msg_type == "progress" and on_progress:
                     pd = data.get("data", {})
-                    on_progress(prompt_id, int(pd.get("value", 0)), int(pd.get("max", 100)))
+                    on_progress(
+                        prompt_id, int(pd.get("value", 0)), int(pd.get("max", 100))
+                    )
 
                 elif msg_type == "executing":
                     node = data.get("data", {}).get("node")
@@ -321,7 +330,9 @@ class ComfyUIClient:
                 running = queue.get("queue_running", [])
                 pending = queue.get("queue_pending", [])
 
-                in_queue = any(item[1] == prompt_id for item in running + pending if len(item) > 1)
+                in_queue = any(
+                    item[1] == prompt_id for item in running + pending if len(item) > 1
+                )
                 if not in_queue:
                     history = self.get_history(prompt_id)
                     if prompt_id in history:
@@ -330,7 +341,11 @@ class ComfyUIClient:
                 if on_progress and (now - last_progress_time) > 2.0:
                     total = len(running) + len(pending)
                     position = next(
-                        (i for i, item in enumerate(running + pending) if len(item) > 1 and item[1] == prompt_id),
+                        (
+                            i
+                            for i, item in enumerate(running + pending)
+                            if len(item) > 1 and item[1] == prompt_id
+                        ),
                         total,
                     )
                     on_progress(prompt_id, position, max(total, 1))

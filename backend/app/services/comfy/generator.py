@@ -1,9 +1,10 @@
-import time
-import torch
 import os
-from diffusers import StableDiffusionPipeline
+import time
 from dataclasses import dataclass
 from typing import Optional
+
+import torch
+from diffusers import StableDiffusionPipeline
 
 MODEL_ID = "sd-legacy/stable-diffusion-v1-5"
 
@@ -13,6 +14,7 @@ _pipe = None
 @dataclass
 class GenerationParams:
     """Параметры генерации изображения"""
+
     prompt: str = "beautiful sunset, texture, high quality, no text"
     negative_prompt: str = "people, face, body, nude, text, letters, watermark, logo, low quality, blurry, noisy, grain"
     steps: int = 25
@@ -26,6 +28,7 @@ class GenerationParams:
 @dataclass
 class GenerationResult:
     """Результат генерации изображения"""
+
     success: bool = False
     image_path: Optional[str] = None
     generation_time: float = 0.0
@@ -54,17 +57,16 @@ def load_model(device: str = "cpu") -> StableDiffusionPipeline:
 
 
 def generate_image(
-        prompt: str,
-        negative_prompt: str = "people, face, body, nude, text, letters, watermark, logo, low quality, blurry, noisy, grain",
-        steps: int = 25,
-        guidance_scale: float = 8.0,
-        width: int = 512,
-        height: int = 512,
-        seed: Optional[int] = None,
-        output_dir: str = "output",
-        device: str = "cpu"
+    prompt: str,
+    negative_prompt: str = "people, face, body, nude, text, letters, watermark, logo, low quality, blurry, noisy, grain",
+    steps: int = 25,
+    guidance_scale: float = 8.0,
+    width: int = 512,
+    height: int = 512,
+    seed: Optional[int] = None,
+    output_dir: str = "output",
+    device: str = "cpu",
 ) -> GenerationResult:
-
     # Валидация параметров
     steps = max(15, min(50, steps))
     guidance_scale = max(5.0, min(15.0, guidance_scale))
@@ -78,11 +80,14 @@ def generate_image(
         steps=steps,
         guidance_scale=guidance_scale,
         width=width,
-        height=height
+        height=height,
     )
 
     try:
         pipe = load_model(device)
+
+        if not callable(pipe):
+            raise RuntimeError("Failed to load pipeline")
 
         # Создаём генератор и получаем/устанавливаем seed
         generator = torch.Generator(device=device)
@@ -93,7 +98,7 @@ def generate_image(
             # .seed() задаёт случайный seed и возвращает его
             result.seed = generator.seed()
 
-        pipe.set_progress_bar_config(desc="Генерация изображения")
+        pipe.set_progress_bar_config(desc="Генерация изображения")  # ty:ignore[possibly-missing-attribute]
 
         gen_start = time.time()
 
@@ -104,13 +109,15 @@ def generate_image(
             guidance_scale=guidance_scale,
             width=width,
             height=height,
-            generator=generator
+            generator=generator,
         ).images[0]
 
         generation_time = time.time() - gen_start
 
         os.makedirs(output_dir, exist_ok=True)
-        safe_filename = prompt[: 50].replace(' ', '_').replace('/', '_').replace('\\', '_')
+        safe_filename = (
+            prompt[:50].replace(" ", "_").replace("/", "_").replace("\\", "_")
+        )
         timestamp = time.strftime("%Y%m%d_%H%M%S")
         out_path = os.path.join(output_dir, f"{timestamp}_{safe_filename}.png")
 
@@ -141,12 +148,16 @@ def get_user_input() -> GenerationParams:
         print("Используется негативный промпт по умолчанию")
 
     try:
-        steps = int(input("\nКоличество шагов (15-50, по умолчанию 25): ").strip() or "25")
+        steps = int(
+            input("\nКоличество шагов (15-50, по умолчанию 25): ").strip() or "25"
+        )
     except ValueError:
         steps = 25
 
     try:
-        guidance = float(input("\nGuidance scale (5.0-15.0, по умолчанию 8.0): ").strip() or "8.0")
+        guidance = float(
+            input("\nGuidance scale (5.0-15.0, по умолчанию 8.0): ").strip() or "8.0"
+        )
     except ValueError:
         guidance = 8.0
 
@@ -173,7 +184,7 @@ def get_user_input() -> GenerationParams:
         guidance_scale=guidance,
         width=width,
         height=height,
-        seed=seed
+        seed=seed,
     )
 
 
@@ -199,7 +210,7 @@ def main():
         width=params.width,
         height=params.height,
         seed=params.seed,
-        output_dir=params.output_dir
+        output_dir=params.output_dir,
     )
 
     if result.success:
