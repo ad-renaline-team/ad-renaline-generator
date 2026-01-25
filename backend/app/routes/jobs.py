@@ -21,11 +21,11 @@ async def create_job(
 
 
 
-@router.get("/jobs/{job_id}/status")
+@router.get("/{job_id}/status")
 def job_status(job_id: str):
     return get_job_status(job_id)
 
 
-@router.get("/jobs/{job_id}/download")
+@router.get("/{job_id}/download")
 def job_image_download(job_id: str, image_index: int = Query(0, ge=0)):
     return get_job_image_download(job_id=job_id, image_index=image_index)
