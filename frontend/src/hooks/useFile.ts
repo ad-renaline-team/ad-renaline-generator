@@ -1,4 +1,4 @@
-import { fileService } from "@/sevices/file-service";
+import { fileService } from "@/services/file-service";
 
 export const useFile = () => {
     const downloadImage = async (imgUrl: string, imgIdx: number) => {

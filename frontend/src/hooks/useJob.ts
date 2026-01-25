@@ -1,5 +1,5 @@
 import type { CreateJobReq, GetJobStatusRes } from "@/contracts/jobs-contract"
-import { jobsService } from "@/sevices/jobs-service"
+import { jobsService } from "@/services/jobs-service"
 import { useImageStore } from "@/stores/image-store"
 import { useEffect, useState } from "react"
 
