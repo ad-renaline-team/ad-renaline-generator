@@ -21,7 +21,7 @@ def generate_ad_image(
 ):
     job_id = self.request.id
 
-    out_dir = Path("/data/output")
+    out_dir = Path("/data")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # гарантируем выход в /data/output
