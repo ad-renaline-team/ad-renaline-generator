@@ -1,116 +1,80 @@
 # Telegram Ads Banner Generator
 
-**Генератор рекламных баннеров для Telegram Ads (Хакатон, Трек 1)**
+**Генератор рекламных баннеров для Telegram Ads (Хакатон, Трек 1)**  
+По текстовому описанию идеи формирует 3+ вариантов баннеров **1920×1080** (16:9) с читаемым рекламным текстом.
 
-Инструмент принимает текстовое описание рекламной идеи и автоматически генерирует готовые баннеры формата **1920×1080** (16:9) с интегрированным текстом на русском или английском языке.
+## Обзор
+
+Проект автоматизирует производство креативов: выделяет визуальную часть, генерирует фон, пишет рекламный текст и аккуратно накладывает его на изображение. Есть адаптация интерфейса под смартфоны.
+
+## Ключевые возможности
+
+- генерация нескольких вариантов из одного запроса
+- LLM-логика: разбор запроса, копирайтинг, переводы
+- компоновка текста с проверкой читаемости
+- стили под разные категории продуктов
+- локальная генерация изображений без внешних сервисов
+
+## Демо
+
+Проект доступен по адресам:
+- http://ad-renaline.ru
+- http://ad-renaline.online
+
+## Требования
+
+- Docker
+- Docker Compose
+
+## Примечание
+
+При первом запуске сервис может быть недоступен, пока загружаются модели.
+
+## Быстрый старт (Docker)
+
+```
+cp .env.example .env
+docker compose up --build
+```
+
+## API (основные маршруты)
+
+- `POST /jobs/create` — создать задачу генерации
+- `GET /jobs/jobs/{id}/status` — получить статус и ссылки на результаты
+- `GET /jobs/jobs/{id}/download?image_index=0` — скачать изображение
 
 ## Архитектура
 
+Проект использует очередь задач: фронтенд создает job, бэкенд ставит ее в Celery, воркер собирает баннер и сохраняет результат в общий том `/data`.
+
+Основные компоненты:
+- Frontend (React + Vite) — UI, запуск задачи и опрос статуса.
+- Backend (FastAPI) — API `/jobs/*`, выдача статусов и файлов.
+- Celery worker — выполнение пайплайна генерации.
+- RabbitMQ — очередь задач.
+- Redis — кеши промптов, текстов и истории.
+- ComfyUI — генерация фонов по workflow.
+- Layout service — наложение текста на изображение.
+- Caddy — внешний прокси для прод-доменов.
+
 ```mermaid
 flowchart TD
-    A["Пользователь"] -->|"Ввод описания рекламы + язык/стиль"| B["`Frontend\nReact + Vite`"]
-    B -->|POST /generate| C["`Backend\nFastAPI`"]
-    C --> D["`Prompt Splitter & Text Generator\nЛокальная LLM`"]
-    D -->|Промпт для фона| E["`Image Generator`"]
-    D -->|"Рекламный текст"| F["`Composer\nPillow / OpenCV`"]
-    E -->|"3 варианта фона 1920x1080"| F
-    F -->|"Наложение текста Композиция + читаемость"| G["`Готовые баннеры\nМинимум 3 варианта`"]
-    G --> C --> B -->|Превью + скачивание| A
-    style A fill:#BBDEFB,stroke:#1976D2
-    style B fill:#F8BBD0,stroke:#EC407A
-    style C fill:#C8E6C9,stroke:#4CAF50
-    style D fill:#FFCCBC,stroke:#FF5722
-    style E fill:#B2DFDB,stroke:#009688
-    style F fill:#E1BEE7,stroke:#9C27B0
-    style G fill:#BBDEFB,stroke:#1976D2
+    A["Пользователь"] -->|"UI: промпт, стиль, языки"| B["Frontend (React + Vite)"]
+    B -->|POST /jobs/create| C["Backend (FastAPI)"]
+    C -->|enqueue| D["RabbitMQ (broker)"]
+    D --> E["Celery worker (GenerationService)"]
+    E -->|"LLM: decomposer, copywriter, translator"| F["YandexGPT"]
+    E -->|"Workflow + prompts"| G["ComfyUI (Stable Diffusion)"]
+    G -->|"Фон 1920x1080"| H["/data/output"]
+    E -->|"Layout service (Pillow)"| H
+    H -->|"Static /media"| C
+    C -->|"GET /jobs/jobs/{id}/status"| B -->|"Превью + скачивание"| A
+    C --- I["Redis (histories, cached text, base images)"]
 ```
 
-## Структура репозитория
+## Команда
 
-```
-.
-├── backend/
-│   ├── app/
-│   │   ├── core/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   │   ├── comfy/
-│   │   │   ├── default/
-│   │   │   ├── layout/
-│   │   │   └── llm/
-│   │   ├── db.py
-│   │   └── main.py
-│   ├── .dockerignore
-│   ├── .python-version
-│   ├── Dockerfile
-│   ├── pyproject.toml
-│   ├── README.md
-│   └── uv.lock
-│
-├── configs/
-│   ├── workflows/
-│   │   └── comfy/
-│   └── nginx.conf
-│
-├── data/
-│   ├── models/
-│   └── output/
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   ├── .dockerignore
-│   ├── Dockerfile
-│   ├── package.json
-│   └── vite.config.ts
-│
-├── result/
-│
-├── .env.example
-├── .gitattributes
-├── .gitignore
-├── docker-compose.yml
-├── LICENSE
-├── README.md
-└── requirements.txt
-```
-## Локальная генерация изображений (Diffusers POC)
-
-В проекте реализован минимальный proof-of-concept для локальной генерации изображений с использованием Stable Diffusion через библиотеку diffusers.
-
-Реализация предназначена для интеграции в backend и не использует ComfyUI или внешние сервисы.
-
-### Требования
-
-Python 3.9+
-
-Зависимости из файла `requirements.txt`
-
-### Установка зависимостей:
-
-```
-pip install -r requirements.txt
-```
-
-### Локальный запуск
-```
-python -m backend.app.services.comfy.generator
-```
-
-Во время выполнения скрипт генерирует изображение на основе текстового prompt.
-
-### Результат
-
-Сгенерированные изображения сохраняются в:
-```
-data/output/
-```
-#### Примечания
-
-- Это минимальный POC для локального тестирования.
-
-- Логика генерации реализована в виде переиспользуемого сервиса и может быть интегрирована в FastAPI в дальнейшем.
-
-- Модели загружаются автоматически через Hugging Face и не хранятся в репозитории.
+- vcmte — LLM, наложение текста, структурирование проекта
+- NikolaKaplin — фронтенд
+- khdobromir — настройка сервиса генерации изображений
+- zero2630 — бэкенд и девопс (API, интеграции, инфраструктура)
