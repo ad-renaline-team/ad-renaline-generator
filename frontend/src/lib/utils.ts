@@ -21,4 +21,10 @@ export function compose(...hocs: HOC[]): HOC {
   return hocs.reduce((a, b) => (component) => a(() => b(component)()));
 }
 
-export const buildUrl = (url: string) => `${ENV_CONFIG.API_URL}${url}`
+export const buildUrl = (url: string) => {
+  if (url.startsWith("/media")) {
+    const base = ENV_CONFIG.API_URL.replace(/\/api\/?$/, "");
+    return `${base}${url}`
+  }
+  return `${ENV_CONFIG.API_URL}${url}`
+}
