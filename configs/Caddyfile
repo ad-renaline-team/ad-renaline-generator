@@ -1,4 +1,12 @@
-ad-renaline.ru, www.ad-renaline.ru, ad-renaline.online, www.ad-renaline.online {
+www.ad-renaline.ru {
+  redir https://ad-renaline.ru{uri} permanent
+}
+
+www.ad-renaline.online {
+  redir https://ad-renaline.online{uri} permanent
+}
+
+ad-renaline.ru, ad-renaline.online {
   encode gzip
 
   @api path /jobs/* /docs* /openapi.json
