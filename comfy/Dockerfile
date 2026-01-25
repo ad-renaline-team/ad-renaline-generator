@@ -4,19 +4,22 @@ ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /opt
 
 RUN apt-get update && apt-get install -y \
-    git python3 python3-venv python3-pip ffmpeg libgl1 libglib2.0-0 curl \
+  git ffmpeg libgl1 libglib2.0-0 curl \
   && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.comfy.txt /opt/requirements.comfy.txt
-COPY init.sh /opt/init.sh
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --python 3.12
 
 RUN git clone https://github.com/comfyanonymous/ComfyUI.git
+RUN uv pip install -r /opt/ComfyUI/requirements.txt
+
+COPY entrypoint.sh /opt/entrypoint.sh
+RUN chmod +x /opt/entrypoint.sh
+
 WORKDIR /opt/ComfyUI
-
-RUN python3 -m pip install --upgrade pip \
- && pip install -r /opt/requirements.comfy.txt
-RUN chmod +x /opt/init.sh
-
 EXPOSE 8188
 
-CMD ["/opt/init.sh"]
+ENTRYPOINT ["/opt/entrypoint.sh"]
+CMD ["uv", "run", "--project", "/opt", "python", "main.py", "--listen", "0.0.0.0", "--port", "8188", "--lowvram", "--force-fp16", "--disable-cuda-malloc"]

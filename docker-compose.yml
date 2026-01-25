@@ -3,10 +3,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-      args:
-        REQUIREMENTS: requirements.api.txt
     volumes:
       - ./backend:/backend
+      - /backend/.venv
       - media-data:/data
     environment:
       PYTHONPATH: /backend
@@ -17,7 +16,7 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
+    command: uv run uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
     ports:
       - "8502:8502"
     networks:
@@ -51,7 +50,6 @@ services:
       RABBITMQ_DEFAULT_PASS: "user"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
-
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -65,23 +63,21 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-      args:
-        REQUIREMENTS: requirements.api.txt
     volumes:
       - ./backend:/backend
+      - /backend/.venv
       - media-data:/data
       - hf-cache:/root/.cache/huggingface
     environment:
       PYTHONPATH: /backend
       CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
-      #CELERY_RESULT_BACKEND: rpc://
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       COMFYUI_SERVER: comfyui:8188
       OUTPUT_IMAGES_DIR: /data
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: celery -A app.core.celery_app worker --pool threads --loglevel=INFO
+    command: uv run celery -A app.core.celery_app worker --pool threads --loglevel=INFO
     networks:
       - app-network
 
@@ -89,19 +85,17 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-      args:
-        REQUIREMENTS: requirements.ml.txt
     volumes:
       - ./backend:/backend
+      - /backend/.venv
     environment:
       PYTHONPATH: /backend
       CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
-      #CELERY_RESULT_BACKEND: rpc://
       CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: celery -A app.core.celery_app flower --port=5555 --broker=amqp://user:user@rabbitmq:5672//
+    command: uv run celery -A app.core.celery_app flower --port=5555 --broker=amqp://user:user@rabbitmq:5672//
     ports:
       - "5555:5555"
     networks:
@@ -142,7 +136,6 @@ services:
     restart: unless-stopped
     networks:
       - app-network
-
 
 volumes:
   rabbitmq-data:
