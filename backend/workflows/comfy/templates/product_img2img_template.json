@@ -97,7 +97,7 @@
     "inputs": {
       "clip_name1": "clip_l.safetensors",
       "clip_name2": "clip_g.safetensors",
-      "clip_name3": "t5xxl_fp8"
+      "clip_name3": "t5xxl_fp8.safetensors"
     },
     "class_type": "TripleCLIPLoader",
     "_meta": {
