@@ -9,9 +9,13 @@ www.ad-renaline.online {
 ad-renaline.ru, ad-renaline.online {
   encode gzip
 
-  handle_path /api/* {
+  @api path /api/*
+  handle @api {
+    uri strip_prefix /api
     reverse_proxy backend:8502
   }
 
-  reverse_proxy frontend:80
+  handle {
+    reverse_proxy frontend:80
+  }
 }
