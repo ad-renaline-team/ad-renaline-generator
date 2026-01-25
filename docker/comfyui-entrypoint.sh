@@ -35,11 +35,6 @@ download_if_missing \
 
 download_if_missing \
   "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth" \
-  "${UPSCALE_DIR}/2x-sudo-RealESRGAN.pth"
+  "${UPSCALE_DIR}/RealESRGAN_x2plus.pth"
 
-exec python3 /opt/ComfyUI/main.py \
-  --listen 0.0.0.0 \
-  --port 8188 \
-  --lowvram \
-  --force-fp16 \
-  --disable-cuda-malloc
+exec "$@"

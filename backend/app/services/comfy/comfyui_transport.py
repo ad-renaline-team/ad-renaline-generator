@@ -34,7 +34,9 @@ class ComfyUITransport:
         return f"{self.ws_protocol}://{self.server_address}/ws?clientId={client_id}"
 
     def build_view_url(self, filename: str, subfolder: str, img_type: str) -> str:
-        query = parse.urlencode({"filename": filename, "subfolder": subfolder, "type": img_type})
+        query = parse.urlencode(
+            {"filename": filename, "subfolder": subfolder, "type": img_type}
+        )
         return f"{self.protocol}://{self.server_address}/view?{query}"
 
     def build_upload_url(self, endpoint: str = "upload/image") -> str:
@@ -51,14 +53,18 @@ class ComfyUITransport:
 
         for name, value in fields.items():
             body.extend(f"--{boundary}\r\n".encode("utf-8"))
-            body.extend(f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode("utf-8"))
+            body.extend(
+                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'.encode("utf-8")
+            )
             body.extend(str(value).encode("utf-8"))
             body.extend(b"\r\n")
 
         for name, (filename, content_type, data) in files.items():
             body.extend(f"--{boundary}\r\n".encode("utf-8"))
             body.extend(
-                f'Content-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'.encode("utf-8")
+                f'Content-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'.encode(
+                    "utf-8"
+                )
             )
             body.extend(f"Content-Type: {content_type}\r\n\r\n".encode("utf-8"))
             body.extend(data)

@@ -2,6 +2,7 @@
 Workflow Builder Module
 Creates ComfyUI workflows from templates and parameters.
 """
+
 from __future__ import annotations
 
 import json
@@ -45,7 +46,9 @@ def _safe_slug(value: str, max_len: int = 80) -> str:
     return value[:max_len] if value else "output"
 
 
-def _load_json_file(file_path: Path, error_class: type[Exception], context: str) -> dict[str, Any]:
+def _load_json_file(
+    file_path: Path, error_class: type[Exception], context: str
+) -> dict[str, Any]:
     logger.debug(f"Loading {context}: {file_path}")
 
     if not file_path.exists():
@@ -136,9 +139,15 @@ def build_workflow(
     scenario = _validate_inputs(scenario, prompt, negative_prompt)
 
     # templates are stored in WORKFLOW_TEMPLATES_DIR (configs/workflows/comfy/templates)
-    template_suffix = "_img2img_template.json" if mode == "img2img" else "_template.json"
-    template_path = Path(settings.WORKFLOW_TEMPLATES_DIR) / f"{scenario}{template_suffix}"
-    workflow = _load_json_file(template_path, TemplateFileError, f"template file for scenario '{scenario}'")
+    template_suffix = (
+        "_img2img_template.json" if mode == "img2img" else "_template.json"
+    )
+    template_path = (
+        Path(settings.WORKFLOW_TEMPLATES_DIR) / f"{scenario}{template_suffix}"
+    )
+    workflow = _load_json_file(
+        template_path, TemplateFileError, f"template file for scenario '{scenario}'"
+    )
 
     # Your templates contain 2 KSampler, but both reference the same prompt nodes.
     # Using the first KSampler is enough for prompt IDs; still validate structure.
@@ -152,17 +161,25 @@ def build_workflow(
         pos_encoder_id = str(workflow[ksampler_node_id]["inputs"]["positive"][0])
         neg_encoder_id = str(workflow[ksampler_node_id]["inputs"]["negative"][0])
     except (KeyError, IndexError, TypeError) as e:
-        raise TemplateFileError(f"Failed to extract prompt encoder IDs from KSampler: {e}") from e
+        raise TemplateFileError(
+            f"Failed to extract prompt encoder IDs from KSampler: {e}"
+        ) from e
 
     base_pos = workflow[pos_encoder_id]["inputs"].get("text", "")
     base_neg = workflow[neg_encoder_id]["inputs"].get("text", "")
 
-    workflow[pos_encoder_id]["inputs"]["text"] = f"{base_pos}, {prompt}".strip().strip(",")
-    workflow[neg_encoder_id]["inputs"]["text"] = f"{base_neg}, {negative_prompt}".strip().strip(",")
+    workflow[pos_encoder_id]["inputs"]["text"] = f"{base_pos}, {prompt}".strip().strip(
+        ","
+    )
+    workflow[neg_encoder_id]["inputs"]["text"] = (
+        f"{base_neg}, {negative_prompt}".strip().strip(",")
+    )
 
     if mode == "img2img":
         if not init_image or not isinstance(init_image, str) or not init_image.strip():
-            raise ParametersFileError("Parameter 'init_image' must be a non-empty string for img2img mode")
+            raise ParametersFileError(
+                "Parameter 'init_image' must be a non-empty string for img2img mode"
+            )
 
         load_image_node_id = _find_node_by_type(workflow, "LoadImage")
         workflow[load_image_node_id]["inputs"]["image"] = init_image
@@ -180,7 +197,7 @@ def build_workflow(
         workflow[save_id]["inputs"]["filename_prefix"] = output_path
 
     Path(settings.GENERATED_WORKFLOWS_DIR).mkdir(parents=True, exist_ok=True)
-    out_name = f"{_safe_slug(output_path)}_{scenario}.json" 
+    out_name = f"{_safe_slug(output_path)}_{scenario}.json"
     output_file = Path(settings.GENERATED_WORKFLOWS_DIR) / out_name
 
     try:

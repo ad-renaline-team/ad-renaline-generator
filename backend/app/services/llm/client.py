@@ -53,7 +53,7 @@ class ModelProvider:
     @retry(
         stop=stop_after_attempt(4),
         wait=wait_exponential_jitter(initial=1, max=30),
-        retry=retry_if_exception(_retry.__func__),
+        retry=retry_if_exception(_retry),
         reraise=True,
     )
     async def generate(

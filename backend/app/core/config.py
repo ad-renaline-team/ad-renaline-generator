@@ -24,8 +24,8 @@ class Settings(BaseSettings):
         REDIS_URL: URL for Redis connection.
     """
 
-    YANDEX_API_KEY: str = Field(description="API key for Yandex Cloud")
-    YANDEX_FOLDER_ID: str = Field(description="Yandex Cloud folder ID")
+    YANDEX_API_KEY: str = Field(description="API key for Yandex Cloud", default="")
+    YANDEX_FOLDER_ID: str = Field(description="Yandex Cloud folder ID", default="")
     YANDEX_BASE_URL: str = Field(default="https://llm.api.cloud.yandex.net/v1")
     YANDEX_MODEL: str = Field(default="yandexgpt/rc")
 

@@ -37,7 +37,9 @@ def _extract_output_image_paths(history: dict[str, Any], prompt_id: str) -> list
     return result
 
 
-def _iter_history_images(history: dict[str, Any], prompt_id: str) -> list[dict[str, str]]:
+def _iter_history_images(
+    history: dict[str, Any], prompt_id: str
+) -> list[dict[str, str]]:
     prompt_entry = history.get(prompt_id, {})
     outputs = prompt_entry.get("outputs", {})
     if not isinstance(outputs, dict):
@@ -98,7 +100,9 @@ def _safe_subfolder(subfolder: str) -> Optional[Path]:
     return Path(*parts)
 
 
-def _build_output_path(output_dir: Path, filename: str, subfolder: str) -> Optional[Path]:
+def _build_output_path(
+    output_dir: Path, filename: str, subfolder: str
+) -> Optional[Path]:
     safe_filename = _sanitize_filename(filename)
     safe_subfolder = _safe_subfolder(subfolder)
     if safe_filename is None or safe_subfolder is None:

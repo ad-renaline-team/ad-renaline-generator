@@ -1,23 +1,23 @@
 services:
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        REQUIREMENTS: requirements.api.txt
+      context: .
+      dockerfile: docker/backend.Dockerfile
     volumes:
       - ./backend:/backend
+      - /backend/.venv
       - media-data:/data
+    env_file: .env
     environment:
       PYTHONPATH: /backend
-      CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-      COMFYUI_SERVER: comfyui:8188
-      OUTPUT_IMAGES_DIR: /data
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://user:user@rabbitmq:5672//}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
+      COMFYUI_SERVER: ${COMFYUI_SERVER:-comfyui:8188}
+      OUTPUT_IMAGES_DIR: ${OUTPUT_IMAGES_DIR:-/data}
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
+    command: uv run uvicorn app.core.main:app --host 0.0.0.0 --port 8502 --reload
     ports:
       - "8502:8502"
     networks:
@@ -25,13 +25,11 @@ services:
 
   frontend:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: docker/frontend.Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8502}
     container_name: app-frontend
-    environment:
-      - VITE_API_URL=${VITE_API_URL}
     ports:
       - "80:80"
       - "443:443"
@@ -47,11 +45,10 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: "user"
-      RABBITMQ_DEFAULT_PASS: "user"
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-user}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-user}
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
-
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -63,45 +60,43 @@ services:
 
   generator_worker:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        REQUIREMENTS: requirements.api.txt
+      context: .
+      dockerfile: docker/backend.Dockerfile
     volumes:
       - ./backend:/backend
+      - /backend/.venv
       - media-data:/data
       - hf-cache:/root/.cache/huggingface
+    env_file: .env
     environment:
       PYTHONPATH: /backend
-      CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
-      #CELERY_RESULT_BACKEND: rpc://
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
-      COMFYUI_SERVER: comfyui:8188
-      OUTPUT_IMAGES_DIR: /data
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://user:user@rabbitmq:5672//}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
+      COMFYUI_SERVER: ${COMFYUI_SERVER:-comfyui:8188}
+      OUTPUT_IMAGES_DIR: ${OUTPUT_IMAGES_DIR:-/data}
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: celery -A app.core.celery_app worker --pool threads --loglevel=INFO
+    command: uv run celery -A app.core.celery_app worker --pool threads --loglevel=INFO
     networks:
       - app-network
 
   flower:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-      args:
-        REQUIREMENTS: requirements.ml.txt
+      context: .
+      dockerfile: docker/backend.Dockerfile
     volumes:
       - ./backend:/backend
+      - /backend/.venv
+    env_file: .env
     environment:
       PYTHONPATH: /backend
-      CELERY_BROKER_URL: amqp://user:user@rabbitmq:5672//
-      #CELERY_RESULT_BACKEND: rpc://
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://user:user@rabbitmq:5672//}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/0}
     depends_on:
       rabbitmq:
         condition: service_healthy
-    command: celery -A app.core.celery_app flower --port=5555 --broker=amqp://user:user@rabbitmq:5672//
+    command: uv run celery -A app.core.celery_app flower --port=5555 --broker=amqp://user:user@rabbitmq:5672//
     ports:
       - "5555:5555"
     networks:
@@ -116,8 +111,8 @@ services:
 
   comfyui:
     build:
-      context: ./comfy
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: docker/comfyui.Dockerfile
     container_name: comfyui
     ports:
       - "8188:8188"
@@ -142,7 +137,6 @@ services:
     restart: unless-stopped
     networks:
       - app-network
-
 
 volumes:
   rabbitmq-data:
