@@ -1,5 +1,5 @@
+--extra-index-url https://download.pytorch.org/whl/cu121
 -r /opt/ComfyUI/requirements.txt
---index-url https://download.pytorch.org/whl/cu121
 torch
 torchvision
 torchaudio
